@@ -1,0 +1,58 @@
+import { checkSydney, JobError } from './uploads.js'
+
+export async function checkAccess(config) {
+  await checkSydney(config)
+  const response = await fetch(`${config.workerUrl}/internal/access`, {
+    headers: { Authorization: 'Bearer ' + config.workerToken },
+    redirect: 'error', signal: AbortSignal.timeout(25000),
+  })
+  const body = await response.json()
+  if (!response.ok) {
+    if (body.detail === 'TRANSCRIBE_POLICY') throw new JobError('TRANSCRIBE_POLICY')
+    throw new JobError(response.status === 403 ? 'AWS_ACCESS' : 'WORKER_UNAVAILABLE')
+  }
+  if (body.readProbe !== 'accepted' || body.bucket !== config.bucket || body.region !== config.awsRegion) {
+    throw new JobError('WORKER_CONFIG')
+  }
+}
+
+export function workerClient(config) {
+  return async (action, job) => {
+    const endpoint = action === 'captions' ? '/internal/captions/poll' : `/internal/transcribe/${action}`
+    const response = await fetch(`${config.workerUrl}${endpoint}`, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(45000),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.workerToken },
+      body: JSON.stringify({
+        id: job.id, family: config.family, language: job.language,
+        bucket: config.bucket, region: config.awsRegion,
+      }),
+    })
+    const result = await response.json()
+    if (!response.ok) {
+      const known = ['AWS_ACCESS', 'AWS_REJECTED', 'INVALID_TRANSCRIPT', 'INVALID_MEDIA', 'MISSING_OBJECT',
+        'WORKER_CONFIG', 'WORKER_AUTH', 'TRANSCRIBE_DELETE_DENIED']
+      throw new JobError(known.includes(result.detail) ? result.detail : 'WORKER_UNAVAILABLE',
+        response.status >= 500)
+    }
+    if (action === 'captions') {
+      if (!['IN_PROGRESS', 'COMPLETED', 'FAILED'].includes(result.status)) {
+        throw new JobError('WORKER_UNAVAILABLE', true)
+      }
+      if (result.status === 'COMPLETED' &&
+          (!Array.isArray(result.recipe?.ingredients) || !Array.isArray(result.recipe?.steps))) {
+        throw new JobError('INVALID_TRANSCRIPT')
+      }
+      return result
+    }
+    if (action === 'delete' ? result.status !== 'DELETED' :
+        !['IN_PROGRESS', 'QUEUED', 'COMPLETED', 'FAILED'].includes(result.status)) {
+      throw new JobError('WORKER_UNAVAILABLE', true)
+    }
+    if (result.status === 'COMPLETED' && !Array.isArray(result.transcript?.words)) {
+      throw new JobError('INVALID_TRANSCRIPT')
+    }
+    return result
+  }
+}

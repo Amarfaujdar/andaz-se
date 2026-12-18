@@ -1,0 +1,46 @@
+import mongoose from 'mongoose'
+
+const word = new mongoose.Schema({
+  text: String, start: Number, end: Number, confidence: Number,
+}, { _id: false })
+
+const recipeLine = new mongoose.Schema({
+  text: String, time: Number,
+}, { _id: false })
+
+const schema = new mongoose.Schema({
+  _id: String,
+  family: { type: String, required: true },
+  bucket: { type: String, required: true },
+  sha256: { type: String, required: true },
+  size: Number,
+  language: { type: String, enum: ['hi-IN', 'en-IN'] },
+  status: {
+    type: String,
+    enum: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING', 'COMPLETED', 'FAILED', 'DELETING'],
+    default: 'UPLOADING',
+  },
+  duration: Number,
+  hasAudio: { type: Boolean, default: true },
+  confirmedAt: Date,
+  expiresAt: Date,
+  nextRunAt: Date,
+  startedAt: Date,
+  submitted: Boolean,
+  attempts: { type: Number, default: 0 },
+  error: String,
+  failedStage: String,
+  transcript: { text: String, words: { type: [word], default: undefined } },
+  recipe: {
+    title: String,
+    source: String,
+    ingredients: { type: [recipeLine], default: undefined },
+    steps: { type: [recipeLine], default: undefined },
+    note: String,
+  },
+}, { timestamps: true, optimisticConcurrency: true })
+
+schema.index({ family: 1, bucket: 1, sha256: 1, language: 1 }, { unique: true })
+schema.index({ family: 1, bucket: 1, status: 1, nextRunAt: 1 })
+
+export default mongoose.model('ProcessingJob', schema)

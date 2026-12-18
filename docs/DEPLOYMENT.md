@@ -11,9 +11,13 @@ docker compose up --build
 
 In another terminal use `npm.cmd run smoke` with the default ports. Run `docker compose down` to stop the local stack. Rebuild after source changes. To change host bindings, copy the root `.env.example` to `.env` and edit the port numbers. The containers continue to use their internal ports. The development image runs Vite and is unsuitable for public hosting.
 
-**Validation scope.** The Compose file was checked with `docker compose config`. Docker Desktop's Linux engine was unavailable, so images and container start-up are unverified. The three native processes were tested together.
+Use the Compose setup only for local preview. The native stack supports the development AWS profile.
 
-## AWS target for later phases
+## Implemented production path
+
+See [the production guide](../infrastructure/production/README.md). The current stack co-locates the API and loopback worker in an ECS task. It uses MongoDB leases for coordination and serves the built frontend from Express. The diagram below describes an alternative future split with SQS and Amplify.
+
+## Alternative architecture
 
 Keep regional infrastructure and inference in Asia Pacific (Sydney), `ap-southeast-2`. Use the existing private project bucket. The current launcher runs locally and uses the existing AWS profile. Do not deploy its development token scheme.
 

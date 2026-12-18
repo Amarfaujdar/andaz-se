@@ -31,6 +31,14 @@ const schema = new mongoose.Schema({
   error: String,
   failedStage: String,
   transcript: { text: String, words: { type: [word], default: undefined } },
+  leaseUntil: Date,
+  readings: { type: [new mongoose.Schema({
+    offset: Number, grams: Number, celsius: Number, capturedAt: Number, device: String, simulated: Boolean,
+  }, { _id: false })], default: undefined },
+  events: { type: [new mongoose.Schema({
+    time: Number, action: String, ingredient: String, estimate: String, speech: String, speechTime: Number,
+    confirmed: String,
+  }, { _id: false })], default: undefined },
   recipe: {
     title: String,
     source: String,
@@ -42,5 +50,7 @@ const schema = new mongoose.Schema({
 
 schema.index({ family: 1, bucket: 1, sha256: 1, language: 1 }, { unique: true })
 schema.index({ family: 1, bucket: 1, status: 1, nextRunAt: 1 })
+
+schema.index({ bucket: 1, status: 1, nextRunAt: 1, leaseUntil: 1 })
 
 export default mongoose.model('ProcessingJob', schema)

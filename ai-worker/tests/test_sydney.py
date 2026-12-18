@@ -18,14 +18,14 @@ def test_sydney_only():
 def test_direct_model_and_local_guard():
     local = Settings(_env_file=None)
     messages = [{"role": "user", "content": [{"text": "test"}]}]
-    with patch("app.services.nova.boto3.Session") as session:
+    with patch("app.config.boto3.Session") as session:
         with pytest.raises(RuntimeError):
             converse(local, messages)
         session.assert_not_called()
         cloud = Settings(_env_file=None, app_mode="aws", s3_bucket_name="test-bucket",
                          worker_token=token_hex(32))
         converse(cloud, messages, 8)
-        session.assert_called_once_with(profile_name="andaaz", region_name="ap-southeast-2")
+        session.assert_called_once_with(profile_name="andaaz-team", region_name="ap-southeast-2")
         client = session.return_value.client.return_value
         client.close.assert_called_once()
         client.converse.assert_called_once_with(modelId="amazon.nova-lite-v1:0",

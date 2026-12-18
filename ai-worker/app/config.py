@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
+import boto3
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,9 +20,13 @@ class Settings(BaseSettings):
     aws_default_region: Literal["ap-southeast-2"] = "ap-southeast-2"
     bedrock_model_id: Literal["amazon.nova-lite-v1:0"] = "amazon.nova-lite-v1:0"
     transcribe_language: Literal["hi-IN", "en-IN"] = "hi-IN"
-    aws_profile: str = "andaaz"
+    use_task_role: bool = False
+    aws_profile: str = "andaaz-team"
     s3_bucket_name: str = ""
     worker_token: SecretStr | None = None
+
+    def aws_session(self):
+        return boto3.Session(profile_name=None if self.use_task_role else self.aws_profile, region_name=self.aws_region)
 
     @model_validator(mode="after")
     def check_cloud_settings(self):

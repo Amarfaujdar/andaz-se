@@ -40,3 +40,7 @@ playwright-report/
 .vscode/
 Thumbs.db
 .DS_Store
+
+iot/esp32/include/settings.h
+.pio/
+*.generated.json

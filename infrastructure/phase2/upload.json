@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": "s3:GetBucketLocation",
-      "Resource": "arn:aws:s3:::andaaz-se-bits100",
+      "Resource": "arn:aws:s3:::andaaz-se-bits100-sydney-team2",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2"
@@ -18,7 +18,7 @@
         "s3:PutObject",
         "s3:DeleteObject"
       ],
-      "Resource": "arn:aws:s3:::andaaz-se-bits100/clips/*",
+      "Resource": "arn:aws:s3:::andaaz-se-bits100-sydney-team2/clips/*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2"

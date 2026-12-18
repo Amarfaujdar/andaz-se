@@ -2,7 +2,9 @@
 
 Phase 2 implements standard Transcribe batch submission, polling, Hindi and Indian English selection, validation and word timestamps. The worker uses the existing profile in Sydney, reads output from `results/` and preserves punctuation in the full text. A synthetic Sydney batch job completed successfully with word-level timing. The landing page walkthrough remains a written example.
 
-The separate Bedrock client uses direct `amazon.nova-lite-v1:0` in `ap-southeast-2`. It has no cross-Region fallback and is never called by the batch pipeline. The one live model check returned a validation error. Frame analysis, gestures and agents below are planned.
+The worker calls Sydney Nova Lite only on explicit recipe or visual requests. A recipe request uses numbered transcript words. A visual request downloads the clip to temporary storage, samples up to eight frames with OpenCV's FFmpeg backend, and sends resized JPEGs to Nova Lite. Within each interval the sampler compares three candidate thumbnails. The worker verifies frame indices, attaches nearby words within five seconds and keeps model estimates separate from family confirmations. Single frames cannot establish total amounts, repeated movements or calibrated measurements. Unobserved actions may be missing.
+
+The following sections describe longer-term designs, including agent orchestration and calibrated sensing.
 
 ## First working slice
 

@@ -17,7 +17,18 @@ if (config.mode === 'aws') {
     console.error('Cannot initialise jobs. Verify MongoDB and MONGODB_URI.')
     process.exit(1)
   }
-  jobs = jobService(config, uploadService(config), workerClient(config))
+  const createJobs = scoped => jobService(scoped, uploadService(scoped), workerClient(scoped))
+  if (config.production) {
+    const families = new Map()
+    config.forFamily = family => {
+      if (!families.has(family)) {
+        if (families.size >= 128) families.delete(families.keys().next().value)
+        families.set(family, createJobs({ ...config, family }))
+      }
+      return families.get(family)
+    }
+  }
+  jobs = createJobs(config)
 }
 const app = createApp(config, jobs)
 const server = app.listen(config.port, config.host, (error) => {

@@ -7,5 +7,6 @@ COPY --chown=node:node package*.json ./
 COPY --chown=node:node frontend/package.json frontend/
 COPY --chown=node:node backend/package.json backend/
 RUN npm ci --no-audit --no-fund
+COPY --chown=node:node alexa/index.cjs alexa/
 COPY --chown=node:node backend/src/ backend/src/
 COPY --chown=node:node frontend/ frontend/

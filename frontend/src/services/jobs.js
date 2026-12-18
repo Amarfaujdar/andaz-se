@@ -4,8 +4,9 @@ const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
 
 export async function requestJob(token, path = '', method = 'GET', data, signal) {
   const response = await api.request({
+    timeout: path.endsWith('/visual') ? 155000 : path.endsWith('/recipe') ? 80000 : 30000,
     url: '/jobs' + path, method, data, signal,
-    headers: { Authorization: 'Bearer ' + token },
+    headers: token === 'session' ? {} : { Authorization: 'Bearer ' + token },
   })
   return response.data
 }
@@ -38,8 +39,14 @@ export async function submitVideo(token, file, language, progress, signal) {
 }
 
 const messages = {
+  INVALID_READING: 'Use a time inside the clip and a valid weight or temperature.',
+  INVALID_VISUAL: 'The visual result could not be verified. Your existing recipe is unchanged.',
+  INVALID_REVIEW: 'Enter a title, at least one line and valid timestamps within the clip.',
+  STALE_REVIEW: 'The recipe changed. Refresh before editing again.',
+  INVALID_RECIPE: 'Nova Lite could not identify a valid recipe. Your transcript is still available.',
+  BEDROCK_UNAVAILABLE: 'Bedrock Converse was unavailable. Your transcript is saved.',
   TRANSCRIBE_DELETE_DENIED: 'S3 accepted both deletions. Allow transcribe:DeleteTranscriptionJob for this job, then retry Delete.',
-  UNAUTHORIZED: 'Check the development access code. It changes when the services restart.',
+  UNAUTHORIZED: 'Sign in again or check the development code. It changes when the local server restarts.',
   TRANSCRIBE_POLICY: 'The AWS project policy blocks Amazon Transcribe. Check the Paid plan and service permissions. No video was uploaded.',
   AWS_ACCESS: 'AWS denied access. Check the project plan and permissions for this operation.',
   WORKER_CONFIG: 'The API and worker need the same Sydney bucket settings.',
@@ -57,5 +64,6 @@ const messages = {
 
 export function jobMessage(error) {
   const code = error?.response?.data?.error ?? error?.message ?? error
+  if (/^BEDROCK_[A-Za-z]+Exception$/.test(code)) return 'Bedrock Converse failed with ' + code.slice(8) + '. Your transcript is saved.'
   return messages[code] ?? 'Could not complete this operation. Check the API and worker, then try again.'
 }

@@ -1,0 +1,13 @@
+{
+  "Vpc": "vpc-example",
+  "PublicSubnets": "subnet-public-a,subnet-public-b",
+  "PrivateSubnets": "subnet-private-a,subnet-private-b",
+  "CertificateArn": "arn:aws:acm:ap-southeast-2:958772492248:certificate/replace",
+  "HostName": "cook.example.org",
+  "LoginPrefix": "replace-with-unique-prefix",
+  "AlexaRedirects": "https://replace.example.org/alexa/callback",
+  "MongoSecretArn": "arn:aws:secretsmanager:ap-southeast-2:958772492248:secret:replace",
+  "AlarmTopicArn": "arn:aws:sns:ap-southeast-2:958772492248:replace",
+  "Family": "home",
+  "Device": "sensor-scale"
+}

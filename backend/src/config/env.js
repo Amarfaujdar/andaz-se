@@ -35,10 +35,21 @@ export function readConfig(env = process.env) {
     throw new Error('Only direct Sydney Nova Lite is configured')
   }
 
-  if (config.host !== '127.0.0.1' || worker.hostname !== '127.0.0.1') {
+  const production = env.NODE_ENV === 'production'
+  if (production) {
+    const { COGNITO_POOL: pool, COGNITO_CLIENT: client, ALEXA_CLIENT: voiceClient,
+      COGNITO_DOMAIN: domain, PUBLIC_ORIGIN: origin, INGEST_TOKEN: ingestToken } = env
+    if (!pool?.startsWith('ap-southeast-2_') || !client || !voiceClient || client === voiceClient ||
+        !/^https:\/\/[a-z0-9.-]+$/.test(origin) || !/^https:\/\/[a-z0-9-]+\.auth\.ap-southeast-2\.amazoncognito\.com$/.test(domain) ||
+        !env.MONGODB_URI || !ingestToken || ingestToken.length < 32 || ingestToken === env.WORKER_TOKEN) {
+      throw Error('Missing production account or database configuration')
+    }
+    Object.assign(config, { production, pool, client, voiceClient, domain, origin, ingestToken })
+  }
+  if ((!production && config.host !== '127.0.0.1') || worker.hostname !== '127.0.0.1') {
     throw new Error('AWS development mode requires loopback')
   }
-  if (!env.DEV_ACCESS_TOKEN || env.DEV_ACCESS_TOKEN.length < 32 ||
+  if ((!production && (!env.DEV_ACCESS_TOKEN || env.DEV_ACCESS_TOKEN.length < 32)) ||
       !env.WORKER_TOKEN || env.WORKER_TOKEN.length < 32 || env.DEV_ACCESS_TOKEN === env.WORKER_TOKEN) {
     throw new Error('Start the protected development services with npm run dev:aws')
   }
@@ -49,7 +60,7 @@ export function readConfig(env = process.env) {
   }
   return {
     ...config, family, bucket: env.S3_BUCKET_NAME,
-    profile: env.AWS_PROFILE || 'andaaz',
+    profile: production ? undefined : env.AWS_PROFILE || 'andaaz-team',
     accessToken: env.DEV_ACCESS_TOKEN, workerToken: env.WORKER_TOKEN,
     mongoUri: config.mongoUri || 'mongodb://127.0.0.1:27017/andaaz_se',
     maxBytes: integer(env.MAX_VIDEO_MB ?? 100, 'MAX_VIDEO_MB', 1, 250) * 1024 * 1024,

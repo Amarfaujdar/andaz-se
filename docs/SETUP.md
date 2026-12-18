@@ -95,7 +95,7 @@ Keep `APP_MODE=local` in the service files. The normal launcher runs offline. Ke
 
 ### Sydney mode
 
-Stop the local group before switching modes. With MongoDB running and the existing `andaaz` profile configured, run the following from the repository root.
+Stop the local group before switching modes. With MongoDB running and the existing `andaaz-team` profile configured, run the following from the repository root.
 
 ```powershell
 Get-Service MongoDB

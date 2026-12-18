@@ -10,19 +10,30 @@ export class JobError extends Error {
   }
 }
 
-export async function checkSydney(config) {
-  const options = { region: config.awsRegion, profile: config.profile, maxAttempts: 2 }
-  const sts = new STSClient(options)
-  const s3 = new S3Client(options)
+function awsOptions(config) {
+  return { region: config.awsRegion, profile: config.profile, maxAttempts: 2 }
+}
+
+export async function callerIdentity(config) {
+  const sts = new STSClient(awsOptions(config))
   try {
     const identity = await sts.send(new GetCallerIdentityCommand({}), { abortSignal: AbortSignal.timeout(10000) })
-    if (!identity.Account) throw new JobError('AWS_ACCESS')
+    return { account: identity.Account, region: await sts.config.region() }
+  } finally {
+    sts.destroy()
+  }
+}
+
+export async function checkSydney(config) {
+  const { account } = await callerIdentity(config)
+  if (account !== '958772492248') throw new JobError('AWS_ACCESS')
+  const s3 = new S3Client(awsOptions(config))
+  try {
     const location = await s3.send(new GetBucketLocationCommand({ Bucket: config.bucket }),
       { abortSignal: AbortSignal.timeout(10000) })
     if (location.LocationConstraint !== config.awsRegion) throw new JobError('WRONG_BUCKET_REGION')
   } finally {
     s3.destroy()
-    sts.destroy()
   }
 }
 
@@ -52,9 +63,7 @@ export async function inspectMedia(size, readChunk, maxSeconds) {
   }
 }
 
-export function uploadService(config, client = new S3Client({
-  profile: config.profile, region: config.awsRegion, maxAttempts: 2,
-})) {
+export function uploadService(config, client = new S3Client(awsOptions(config))) {
   const object = job => ({ Bucket: config.bucket, Key: `clips/${config.family}/${job.id}.mp4` })
   const checksum = job => Buffer.from(job.sha256, 'hex').toString('base64')
 

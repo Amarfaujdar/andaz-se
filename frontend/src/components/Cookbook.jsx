@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowUpRight, Bookmark, Clock3 } from 'lucide-react'
+import VoiceGuide from './VoiceGuide'
 import Dialog from './Dialog'
 import halwa from '../assets/halwa.webp'
 import paratha from '../assets/paratha.webp'
@@ -112,6 +113,7 @@ export default function Cookbook() {
           <h3 className="mt-5 mb-2 text-xl">Method</h3>
           <ol className="list-decimal pl-5 space-y-2">{recipe.steps.map(step => <li key={step}>{step}</li>)}</ol>
           <p className="example mt-5"><strong>What to look for</strong><br />{recipe.cue}</p>
+          <VoiceGuide sample={recipe} />
         </Dialog>
       )}
     </section>

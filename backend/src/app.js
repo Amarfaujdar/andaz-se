@@ -1,23 +1,55 @@
+import { community } from './routes/community.js'
 import express from 'express'
 import helmet from 'helmet'
+import { fileURLToPath } from 'node:url'
 import { healthRoutes } from './routes/health.js'
 import { jobRoutes } from './routes/jobs.js'
 import { checkAccess } from './services/worker.js'
+import { accounts, matches } from './services/accounts.js'
+import { recordReading, voiceRecipe } from './services/kitchen.js'
 
 export function createApp(config, jobs, verifyAccess = () => checkAccess(config)) {
   const app = express()
-  app.use(helmet())
+  app.use(helmet(config.production ? { contentSecurityPolicy: { directives: {
+    'connect-src': ["'self'", 'https://' + config.bucket + '.s3.ap-southeast-2.amazonaws.com'],
+    'media-src': ["'self'", 'blob:'], 'form-action': ["'self'", config.domain],
+  } } } : {}))
   app.use(healthRoutes(config))
-  if (config.mode === 'aws') app.use('/api/jobs', jobRoutes(config, jobs, verifyAccess))
+  const auth = config.production ? accounts(config) : null
+  if (config.mode === 'aws') app.use('/api/community', community(config, auth))
+  if (config.production) {
+    app.use('/auth', auth.router)
+    app.get('/api/account', async (req, res) => {
+      const family = await auth.family(req)
+      res.set('Cache-Control', 'no-store').json({ family })
+    })
+    app.get('/api/voice', async (req, res) => {
+      const family = await auth.family(req, true)
+      if (!family) return res.sendStatus(401)
+      res.set('Cache-Control', 'no-store').json(await voiceRecipe({ ...config, family }, req.query.id))
+    })
+    app.post('/api/readings', express.json({ limit: '2kb' }), async (req, res) => {
+      if (!matches(req.get('authorization'), 'Bearer ' + config.ingestToken)) return res.sendStatus(401)
+      const { family, device, id } = req.body || {}
+      if (typeof family !== 'string' || !/^[a-z0-9-]{1,48}$/.test(family) ||
+          typeof device !== 'string' || !/^sensor-[a-z0-9-]{1,48}$/.test(device)) return res.sendStatus(400)
+      const saved = await recordReading({ ...config, family }, id, req.body, device)
+      res.sendStatus(saved ? 201 : 409)
+    })
+    app.use('/api/jobs', async (req, res, next) => {
+      if (req.method !== 'GET' && req.get('origin') !== config.origin) return res.sendStatus(403)
+      const family = await auth.family(req)
+      if (!family) return res.status(401).json({ error: 'UNAUTHORIZED' })
+      const scoped = { ...config, family }
+      return jobRoutes(scoped, config.forFamily(family), verifyAccess)(req, res, next)
+    })
+    app.use(express.static(fileURLToPath(new URL('../../frontend/dist/', import.meta.url))))
+    app.get(/^\/(?!api|auth)[^.]*/, (_req, res) => res.sendFile(fileURLToPath(new URL('../../frontend/dist/index.html', import.meta.url))))
+  } else if (config.mode === 'aws') app.use('/api/jobs', jobRoutes(config, jobs, verifyAccess))
 
-  app.use((_request, response) => {
-    response.status(404).json({ error: 'Route not found' })
-  })
-
+  app.use((_request, response) => response.status(404).json({ error: 'Route not found' }))
   app.use((_error, _request, response, _next) => {
-    // Never send dependency error messages or connection strings to the browser.
     response.status(500).json({ error: 'Internal server error' })
   })
-
   return app
 }

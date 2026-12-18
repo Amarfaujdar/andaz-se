@@ -35,6 +35,8 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   }
   const worker = async action => {
     actions.push(action)
+    if (action === 'visual') return [{ time: 2, action: 'Stir', estimate: '1 pinch' }]
+    if (action === 'recipe') return { title: 'Test', ingredients: [], steps: [{ text: 'test', time: 1 }] }
     if (action === 'start') return { status: 'IN_PROGRESS' }
     if (action === 'delete') return { status: 'DELETED' }
     return { status: 'COMPLETED', transcript: { text: 'घी', words: [{ text: 'घी', start: 1, end: 2 }] } }
@@ -64,17 +66,70 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   assert.equal((await api(path + '/confirm', 'POST')).status, 202)
   await jobs.processOne()
   assert.equal((await api(path)).data.status, 'UPLOADED')
-  await jobs.processOne()
+  await Promise.all([jobs.processOne(), jobService({ ...config, pollMs: 0 }, storage, worker).processOne()])
   assert.equal((await api(path)).data.status, 'TRANSCRIBING')
   assert.equal((await api(path, 'DELETE')).status, 409)
   const restarted = jobService(config, storage, worker)
   await restarted.processOne()
   assert.equal((await api(path)).data.transcript.words[0].text, 'घी')
+  const drafts = await Promise.all([api(path + '/recipe', 'POST'), api(path + '/recipe', 'POST')])
+  const draft = drafts.find(r => r.status === 200)
+  assert.ok(drafts.every(r => [200, 409].includes(r.status)))
+  assert.equal(draft.data.recipe.title, 'Test')
+  assert.equal((await api(path + '/recipe', 'POST')).data.recipe.steps[0].time, 1)
+  const scan = await api(path + '/visual', 'POST')
+  assert.equal(scan.data.events[0].time, 2)
+  assert.equal((await api(path + '/visual', 'POST')).data.events.length, 1)
+  const review = { revision: scan.data.revision, title: 'Family dal', ingredients: [],
+    confirmations: ['2 pinches'], steps: [{ time: 2, text: 'Stir well' }] }
+  assert.equal((await api(path + '/review', 'PUT', { ...review, steps: [{ time: 99, text: 'bad' }] })).status, 409)
+  assert.equal((await api(path + '/review', 'PUT', review)).data.events[0].confirmed, '2 pinches')
+  assert.equal((await api(path + '/review', 'PUT', review)).status, 409)
+  assert.equal((await api(path)).data.recipe.title, 'Family dal')
+  const otherServer = createApp({ ...config, family: 'other' }, other).listen(0,'127.0.0.1')
+  await once(otherServer,'listening')
+  t.after(() => otherServer.close())
+  async function social(host, path = '', data) {
+    return fetch('http://127.0.0.1:' + host.address().port + '/api/community' + path, {
+      method: data ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + config.accessToken, 'Content-Type':'application/json' },
+      body: data && JSON.stringify(data),
+    })
+  }
+  const source = { job:upload.data.job.id }
+  assert.equal((await social(server,'/post',{...source,scope:'public'})).status,403)
+  assert.equal((await social(server,'/post',{...source,media:true})).status,403)
+  const saved = await (await social(server,'/post',source)).json()
+  assert.equal((await (await social(otherServer)).json()).posts.length,0)
+  assert.equal((await social(otherServer,'/video/'+saved.id)).status,404)
+  assert.equal((await social(otherServer,'/post',source)).status,409)
+  assert.equal((await social(server,'/post',{...source,parent:saved.id,scope:'public',consent:true})).status,403)
+  const shared = await (await social(server,'/post',{...source,scope:'public',consent:true})).json()
+  const foreignFeed = await (await social(otherServer)).json()
+  assert.equal(foreignFeed.posts.length,1)
+  assert.equal(foreignFeed.posts[0].job,undefined)
+  assert.equal((await social(otherServer,'/action',{action:'delete',id:shared.id})).status,403)
+  assert.equal((await social(otherServer,'/action',{action:'like',id:shared.id,on:true})).status,204)
+  assert.equal((await social(otherServer,'/action',{action:'message',id:foreignFeed.posts[0].author,text:'hello'})).status,204)
+  assert.equal((await (await social(server)).json()).messages[0].body,'hello')
+  assert.equal((await social(server,'/action',{action:'private',id:shared.id})).status,204)
+  assert.equal((await (await social(otherServer)).json()).posts.length,0)
+  const reading = { offset: 2, grams: 15, capturedAt: Date.now() }
+  assert.equal((await api(path + '/simulate', 'POST', reading, false)).status, 401)
+  assert.equal((await api(path + '/simulate', 'POST', { ...reading, offset: 99 })).status, 400)
+  assert.equal((await api(path + '/simulate', 'POST', reading)).data.readings[0].simulated, true)
+  assert.equal((await api(path + '/simulate', 'POST', reading)).status, 400)
+  const { voiceRecipe, recordReading } = await import('../src/services/kitchen.js')
+  const foreign = { ...config, family: 'other' }
+  assert.equal(await voiceRecipe(foreign, upload.data.job.id), null)
+  assert.equal(await recordReading(foreign, upload.data.job.id, reading, 'sensor-test'), false)
+  assert.equal(await recordReading(config, upload.data.job.id, reading, 'sensor-test'), true)
+  assert.equal((await api('/voice?id=' + upload.data.job.id)).data.response.outputSpeech.text, 'Family dal. Step 1 of 1. Stir well')
   blocked = true
   assert.equal((await api('/uploads', 'POST', meta)).data.job.status, 'COMPLETED')
   assert.equal(signed, 1)
   assert.equal((await api(path, 'DELETE')).status, 204)
-  assert.deepEqual(actions, ['start', 'poll', 'delete'])
+  assert.deepEqual(actions, ['start', 'poll', 'recipe', 'visual', 'delete'])
+  assert.equal((await (await social(server)).json()).posts.length,0)
   assert.equal(deleted, 1)
   assert.equal((await api(path)).status, 404)
 

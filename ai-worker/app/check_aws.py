@@ -5,7 +5,6 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 from secrets import token_hex
 
-import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -68,13 +67,13 @@ def main():
     parser.add_argument("--objects", action="store_true", help="Write and delete two tiny S3 probes")
     args = parser.parse_args()
     cfg = Settings()
-    session = boto3.Session(profile_name=cfg.aws_profile, region_name=cfg.aws_region)
+    session = cfg.aws_session()
     network = Config(connect_timeout=4, read_timeout=10, retries={"total_max_attempts": 2})
     sts = session.client("sts", config=network)
     s3 = session.client("s3", config=network)
     bedrock = session.client("bedrock", config=network)
     transcribe = session.client("transcribe", config=network)
-    identity = probe("STS GetCallerIdentity", lambda: bool(sts.get_caller_identity()["Account"]))
+    identity = probe("STS GetCallerIdentity", lambda: sts.get_caller_identity()["Account"] == "958772492248")
     location = probe("S3 GetBucketLocation", lambda: s3.get_bucket_location(
         Bucket=cfg.s3_bucket_name)["LocationConstraint"])
     if not identity or location != cfg.aws_region:

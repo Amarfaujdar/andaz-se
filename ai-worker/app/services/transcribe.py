@@ -2,7 +2,6 @@ import json
 from secrets import token_hex
 from contextlib import closing
 
-import boto3
 from botocore.config import Config
 
 from app.schemas.transcription import Job, JobResult, Transcript, Word
@@ -41,7 +40,7 @@ class TranscriptionService:
 
     @classmethod
     def from_settings(cls, settings):
-        session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)
+        session = settings.aws_session()
         config = Config(connect_timeout=3, read_timeout=8,
                         retries={"mode": "standard", "total_max_attempts": 2})
         return cls(session.client("transcribe", config=config), session.client("s3", config=config))

@@ -12,7 +12,7 @@ const job = { id: 'a'.repeat(32), type: 'video/mp4', sha256: 'a'.repeat(64), siz
 test('the single-profile worker template matches Sydney and project key prefixes', () => {
   const path = new URL('../../infrastructure/phase2/worker.json', import.meta.url)
   const { Statement } = JSON.parse(readFileSync(path, 'utf8'))
-  const bucket = 'arn:aws:s3:::andaaz-se-bits100'
+  const bucket = 'arn:aws:s3:::andaaz-se-bits100-sydney-team2'
   for (const statement of Statement) {
     assert.equal(statement.Condition.StringEquals['aws:RequestedRegion'], 'ap-southeast-2')
     assert.ok(![statement.Action].flat().includes('iam:PassRole'))

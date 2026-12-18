@@ -50,3 +50,17 @@ Each word has `text`, `start` and `end` in seconds and optional confidence. Text
 - 403 `TRANSCRIBE_POLICY` for an explicit project policy denial or `AWS_ACCESS` for other permission problems. No signed form is returned after the read check fails.
 - 409 for incompatible states or configuration, 503 for unexpected dependency failures.
 - The API uses a separate per-launch bearer token with `GET /internal/access` and `POST /internal/transcribe/{start,poll,delete}` on the worker. Only server-selected identity fields cross that boundary. Each request makes bounded calls. The worker has no endpoint for arbitrary object reads, remote URLs, or model invocation.
+
+## Recipe drafts
+
+Authenticated `POST /api/jobs/:id/recipe` takes no body. It requires a completed job with timed words. The worker sends numbered words to Nova Lite and validates returned ranges before mapping each line to its original timestamp. The API returns the completed job with its recipe. Existing drafts are reused. A failed request leaves the transcript intact.
+
+## Connected kitchen
+
+The authenticated jobs router provides GET /api/jobs/voice for the browser preview, GET /api/jobs/:id/memory for recent relevant family corrections and POST /api/jobs/:id/simulate for timestamped simulated readings. The latter accepts offset, capturedAt and grams or celsius. The linked Alexa skill uses GET /api/voice with its own Cognito client. The IoT bridge uses POST /api/readings with a separate service token. Production rejects development access codes.
+
+## Visual review
+
+Authenticated `POST /api/jobs/:id/visual` analyses a completed clip on demand and caches the events, including empty results. Each event records frame time, action, optional ingredient and estimate, nearby speech and its start time. Frames are discarded after inference.
+
+Authenticated `PUT /api/jobs/:id/review` takes the current revision, title, ingredients and steps (arrays of text and time in seconds), and an optional confirmations array in event order. A stale revision returns HTTP 409. Saving replaces the recipe and updates confirmed amounts. Refresh the job before editing again after a conflict.

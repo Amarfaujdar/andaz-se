@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": "s3:GetBucketLocation",
-      "Resource": "arn:aws:s3:::andaaz-se-bits100",
+      "Resource": "arn:aws:s3:::andaaz-se-bits100-sydney-team2",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2"
@@ -18,7 +18,7 @@
         "s3:PutObject",
         "s3:DeleteObject"
       ],
-      "Resource": "arn:aws:s3:::andaaz-se-bits100/clips/*",
+      "Resource": "arn:aws:s3:::andaaz-se-bits100-sydney-team2/clips/*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2"
@@ -32,7 +32,7 @@
         "s3:PutObject",
         "s3:DeleteObject"
       ],
-      "Resource": "arn:aws:s3:::andaaz-se-bits100/results/*",
+      "Resource": "arn:aws:s3:::andaaz-se-bits100-sydney-team2/results/*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2"
@@ -46,7 +46,7 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2",
-          "transcribe:OutputBucketName": "andaaz-se-bits100"
+          "transcribe:OutputBucketName": "andaaz-se-bits100-sydney-team2"
         },
         "StringLike": {
           "transcribe:OutputKey": "results/*"
@@ -59,7 +59,7 @@
         "transcribe:GetTranscriptionJob",
         "transcribe:DeleteTranscriptionJob"
       ],
-      "Resource": "arn:aws:transcribe:ap-southeast-2:111122223333:transcription-job/andaaz-*",
+      "Resource": "arn:aws:transcribe:ap-southeast-2:958772492248:transcription-job/andaaz-*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-2"

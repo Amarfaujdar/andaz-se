@@ -1,3 +1,4 @@
+import { Post } from '../models/Community.js'
 import { randomUUID } from 'node:crypto'
 import Job from '../models/ProcessingJob.js'
 import { JobError } from './uploads.js'
@@ -13,7 +14,7 @@ export function publicJob(job, includeTranscript = false) {
     canRetry: job.status === 'FAILED' && !['INVALID_MEDIA', 'TOO_LONG', 'UPLOAD_MISMATCH',
       'TRANSCRIPTION_FAILED', 'UPLOAD_EXPIRED'].includes(job.error),
     ...(includeTranscript && job.status === 'COMPLETED' && {
-      transcript: job.transcript,
+      transcript: job.transcript, readings: job.readings, events: job.events, revision: job.__v,
       ...(job.recipe?.title && { recipe: job.recipe }),
     }),
   }
@@ -99,7 +100,69 @@ export function jobService(config, storage, worker) {
     return publicJob(job)
   }
 
+  // Atomically reserve a manual inference across replicas. Never automatically retry a paid call.
+  async function infer(job, action, field) {
+    if (job.status !== 'COMPLETED') throw new JobError('JOB_ACTIVE')
+    if (field === 'recipe' && !job.transcript?.words?.length) throw new JobError('INVALID_TRANSCRIPT')
+    if (field === 'recipe' ? job.recipe?.title : job.events) return publicJob(job, true)
+    const leaseUntil = new Date(Date.now() + 180000)
+    const lock = await Job.updateOne({ ...scope, _id: job.id, status: 'COMPLETED', __v: job.__v,
+      $or: [{ leaseUntil: null }, { leaseUntil: { $lte: new Date() } }] }, { $set: { leaseUntil } })
+    if (!lock.modifiedCount) throw new JobError('JOB_ACTIVE')
+    try {
+      const result = await worker(action, job)
+      const updated = await Job.findOneAndUpdate({ ...scope, _id: job.id, __v: job.__v, leaseUntil },
+        { $set: { [field]: result }, $unset: { leaseUntil: 1 }, $inc: { __v: 1 } }, { returnDocument: 'after' })
+      if (!updated) throw new JobError('STALE_REVIEW')
+      return publicJob(updated, true)
+    } finally {
+      await Job.updateOne({ ...scope, _id: job.id, leaseUntil }, { $unset: { leaseUntil: 1 } })
+    }
+  }
+  const draft = job => infer(job, 'recipe', 'recipe')
+  const visual = job => infer(job, 'visual', 'events')
+
+  async function memory(job) {
+    const ingredients = new Set((job.events || []).map(e => e.ingredient?.trim().toLowerCase()).filter(Boolean))
+    if (!ingredients.size) return []
+    const previous = await Job.find({ ...scope, status: 'COMPLETED', _id: { $ne: job.id },
+      'events.confirmed': { $type: 'string' } }).sort({ updatedAt: -1 }).limit(50).select('recipe.title events')
+    return previous.flatMap(other => other.events.filter(e => e.confirmed &&
+      ingredients.has(e.ingredient?.trim().toLowerCase())).map(e => ({
+      title: other.recipe?.title, ingredient: e.ingredient, action: e.action, confirmed: e.confirmed,
+    }))).slice(0, 10)
+  }
+
+  async function review(job, body) {
+    if (job.leaseUntil > new Date()) throw new JobError('JOB_ACTIVE')
+    if (job.status !== 'COMPLETED' || body?.revision !== job.__v) throw new JobError('STALE_REVIEW')
+    const clean = (text, limit) => {
+      if (typeof text !== 'string' || !text.trim() || text.length > limit) throw new JobError('INVALID_REVIEW')
+      return text.trim()
+    }
+    function lines(items) {
+      if (!Array.isArray(items) || items.length > 100) throw new JobError('INVALID_REVIEW')
+      return items.map(item => {
+        if (!Number.isFinite(item?.time) || item.time < 0 || item.time > job.duration) throw new JobError('INVALID_REVIEW')
+        return { time: item.time, text: clean(item.text, 300) }
+      })
+    }
+    const ingredients = lines(body.ingredients)
+    const steps = lines(body.steps)
+    if (!ingredients.length && !steps.length) throw new JobError('INVALID_REVIEW')
+    job.recipe = { title: clean(body.title, 100), ingredients, steps, source: 'Family recipe',
+      note: 'Edited by your family. Visual estimates are shown separately.' }
+    for (const [i, event] of (job.events || []).entries()) {
+      event.confirmed = body.confirmations?.[i] ? clean(body.confirmations[i], 100) : undefined
+    }
+    await job.save()
+    return publicJob(job, true)
+  }
+
   async function remove(job) {
+    if (job.leaseUntil > new Date()) throw new JobError('JOB_ACTIVE')
+    job.events = undefined
+    job.readings = undefined
     if (['TRANSCRIBING', 'EXTRACTING', 'UPLOADED'].includes(job.status) ||
         (job.status === 'UPLOADING' && job.confirmedAt)) throw new JobError('JOB_ACTIVE')
     // Never forget the keys if AWS denies cleanup. A subsequent DELETE can resume.
@@ -107,6 +170,7 @@ export function jobService(config, storage, worker) {
     job.transcript = undefined
     job.recipe = undefined
     await job.save()
+    await Post.deleteMany({ ...scope, job: job.id })
     await storage.remove(job)
     if (job.submitted) {
       await worker('delete', job)
@@ -118,13 +182,13 @@ export function jobService(config, storage, worker) {
   }
 
   async function processOne() {
-    // A single local runner handles one active remote job at a time. Resume it after restarts.
-    let job = await Job.findOne({ ...scope, status: { $in: ['TRANSCRIBING', 'EXTRACTING'] } })
-    if (job && job.nextRunAt > new Date()) return
-    if (!job) {
-      job = await Job.findOne({ ...scope, status: { $in: ['UPLOADING', 'UPLOADED'] },
-        nextRunAt: { $lte: new Date() } }).sort({ nextRunAt: 1 })
-    }
+    // A new lease invalidates saves by stale runners through optimistic concurrency.
+    const now = new Date()
+    const job = await Job.findOneAndUpdate({
+      ...scope, status: { $in: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING'] },
+      nextRunAt: { $lte: now }, $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
+    }, { $set: { leaseUntil: new Date(Date.now() + 120000) }, $inc: { __v: 1 } },
+    { sort: { nextRunAt: 1 }, returnDocument: 'after' })
     if (!job) return
 
     try {
@@ -184,7 +248,9 @@ export function jobService(config, storage, worker) {
         job.nextRunAt = undefined
       }
     }
+    job.leaseUntil = undefined
     await job.save()
+    if (config.production) console.log(JSON.stringify({ stage: job.status, attempts: job.attempts, error: job.error }))
   }
 
   function run() {
@@ -192,7 +258,12 @@ export function jobService(config, storage, worker) {
     let timer
     async function tick() {
       try {
-        await processOne()
+        if (config.production) {
+          const due = await Job.findOne({ bucket: config.bucket, nextRunAt: { $lte: new Date() },
+            status: { $in: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING'] },
+            $or: [{ leaseUntil: null }, { leaseUntil: { $lte: new Date() } }] }).sort({ nextRunAt: 1 }).select('family')
+          if (due) await config.forFamily(due.family).processOne()
+        } else await processOne()
       } catch {
         console.error('Job runner could not persist progress. Check MongoDB.')
       }
@@ -203,7 +274,7 @@ export function jobService(config, storage, worker) {
   }
 
   return {
-    find, reserve, confirm, retry, extractCaptions, remove, run, processOne,
-    recent: () => Job.find(scope).select('-transcript -recipe.ingredients -recipe.steps -recipe.note').sort({ createdAt: -1 }).limit(20),
+    find, reserve, confirm, retry, extractCaptions, draft, visual, review, memory, remove, run, processOne,
+    recent: () => Job.find(scope).select('-transcript -readings -events -recipe.ingredients -recipe.steps -recipe.note').sort({ createdAt: -1 }).limit(20),
   }
 }

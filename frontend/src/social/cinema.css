@@ -1,0 +1,28 @@
+﻿dialog.opening{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden;isolation:isolate;background:#100802;color:#fff6e9;animation:fadefilm .55s 5.35s both}
+.opening::backdrop{background:transparent}
+.dawn{position:absolute;inset:0;background:linear-gradient(90deg,#150a03ec,transparent 92%),url(/hero.webp) 65% center/cover;animation:dawn 5s ease-out both}
+.flame{position:absolute;top:52%;left:63%;width:23px;height:36px;background:#fff7b0;border-radius:90% 3% 80% 45%;box-shadow:0 0 12px 6px orange,0 0 80px 28px #e77b17,0 0 210px 100px #ec781755;animation:flicker .22s infinite alternate,extinguish 1.1s 1s forwards}
+.opening-copy{position:absolute;top:48%;left:7%;transform:translateY(-50%);max-width:80%}
+.opening-copy div{font:600 32px Playfair;animation:rise .9s 1.65s both}
+.opening-copy h1{font-size:clamp(42px,6.4vw,120px);margin:28px 0;animation:rise 1s 2s both}
+.opening-copy p{animation:rise .8s 2.6s both;max-width:480px;font-size:clamp(15px,1.35vw,24px);line-height:1.65}
+.opening-copy em,.opening-copy i{color:#efb352}
+.opening button{position:absolute;bottom:5%;right:5%;padding:12px 22px;border-radius:50px;border:1px solid #fff8;background:#241a14b0}
+.introBook{position:absolute;left:68%;top:62%;width:21vw;aspect-ratio:1.5;transform:perspective(600px) rotateX(43deg) rotateZ(11deg);animation:rise .6s 1s both}
+.introBook div{position:absolute;left:50%;width:50%;height:100%;background:#ebd0a7;color:#693719;box-shadow:0 8px 0 #613519;padding:7%;font:1.2vw Caveat}
+.introBook div+div{transform-origin:left;background:#783616;color:#ffd798;animation:openbook 1.15s 1.48s forwards}
+.introBook img{position:absolute;width:32%;border:5px solid white;animation:portrait 1s 2s both}
+.introBook img:last-child{left:52%;animation-delay:2.3s}
+@keyframes rise{from{opacity:0;translate:0 24px;filter:blur(4px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes openbook{to{transform:rotateY(-177deg);background:#dcb787;color:transparent}}
+@keyframes portrait{from{opacity:0;transform:translateY(50%) scale(.1)}to{transform:translateY(-70%) rotate(-9deg)}}
+@keyframes fadefilm{from{opacity:1}to{opacity:0}}
+@keyframes flicker{from{transform:rotate(-37deg)}to{transform:rotate(-44deg) scale(.92,1.08)}}
+@keyframes extinguish{to{opacity:0}}
+@keyframes dawn{from{filter:brightness(.03);transform:scale(1.18)}55%{filter:brightness(.85)}to{filter:brightness(1);transform:scale(1)}}
+.room{height:min(64vh,640px);background:radial-gradient(ellipse,#784323,#241a14 78%);border-radius:22px;overflow:hidden;position:relative}
+.room-caption{position:absolute;bottom:4%;width:100%;text-align:center;color:#fff3d7;pointer-events:none}
+.room .flat{color:white}
+.page .tabs a{font-size:13px;min-height:44px;padding:0 15px}
+@media(max-width:700px){.introBook{width:40vw;left:39%;top:76%}.introBook div{font-size:2vw}.opening-copy{top:38%}.room{height:400px}}
+@media(prefers-reduced-motion:reduce){.flame,.introBook{display:none}}

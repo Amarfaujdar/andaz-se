@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import Sensors from './Sensors'
+import RecipeTools from './RecipeTools'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Trash2 } from 'lucide-react'
 import { jobMessage, requestJob, submitVideo } from '../services/jobs'
@@ -16,8 +19,16 @@ const states = {
   DELETING: 'Deletion incomplete',
 }
 
-export default function Transcription({ config, clip, player, setBusy }) {
-  const [token, setToken] = useState('')
+export default function Transcription({ config, clip, player, setBusy, inline, access, initialId, loadOriginal }) {
+  const [token, setToken] = useState(access || (config.accounts && inline ? 'session' : ''))
+  useEffect(() => {
+    if (inline || !config.accounts) return
+    const controller = new AbortController()
+    fetch('/api/account', { signal: controller.signal }).then(r => r.json())
+      .then(data => setToken(data.family ? 'session' : ''))
+      .catch(() => { if (!controller.signal.aborted) setError('Could not check sign-in.') })
+    return () => controller.abort()
+  }, [config.accounts])
   const [language, setLanguage] = useState(config.language)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
@@ -34,9 +45,9 @@ export default function Transcription({ config, clip, player, setBusy }) {
     if (error || progress || job || history) feedback.current?.scrollIntoView?.({ block: 'nearest' })
   }, [error, !!progress, job?.status, history])
   useEffect(() => {
-    setLinkedId(null)
+    if (!clip || clip.file) setLinkedId(null)
     setError('')
-  }, [clip])
+  }, [clip?.file])
 
   useEffect(() => {
     if (!job || !['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING'].includes(job.status)) return
@@ -70,6 +81,10 @@ export default function Transcription({ config, clip, player, setBusy }) {
     }
   }
 
+  useEffect(() => {
+    if (initialId && token && /^[a-f0-9]{32}$/.test(initialId)) openJob(initialId)
+  }, [initialId])
+
   function upload() {
     run(async signal => {
       setJob(null)
@@ -89,8 +104,10 @@ export default function Transcription({ config, clip, player, setBusy }) {
   }
 
   function openJob(id, action) {
-    const suffix = action === 'retry' ? '/retry' : action === 'captions' ? '/captions' : ''
+    const suffix = action ? '/' + action : ''
     run(async signal => {
+      if(action==='visual')setProgress('Checking visible actions in sampled frames...')
+      if(action==='recipe')setProgress('Matching ingredients and steps to your recording...')
       const data = await requestJob(token, '/' + id + suffix,
         suffix ? 'POST' : 'GET', undefined, signal)
       setHistory(null)
@@ -122,6 +139,9 @@ export default function Transcription({ config, clip, player, setBusy }) {
             <option value="en-IN">Indian English</option>
           </select>
         </label>
+        {inline ? null : config.accounts ? (token ?
+          <form method="post" action="/auth/logout"><button className="text-button">Sign out</button></form> :
+          <a className="primary" href="/auth/login">Sign in to your family</a>) :
         <label className="block font-semibold text-sm">
           <LockKeyhole className="inline mr-1" size={15} /> Development access code
           <input type="password" className="cloud-field" value={token} autoComplete="off"
@@ -131,10 +151,10 @@ export default function Transcription({ config, clip, player, setBusy }) {
               setJob(null)
               setHistory(null)
             }} />
-        </label>
+        </label>}
         <p className="text-sm text-muted">
           Uploading sends this MP4 to private S3 in Sydney to transcribe speech or read on-screen recipe text.
-          Only use clips you have permission to share. Limit {config.maxBytes / 1048576} MB and {config.maxSeconds} seconds.
+          Transcribing speech can incur AWS charges. Only use clips you have permission to share. Limit {config.maxBytes / 1048576} MB and {config.maxSeconds} seconds.
         </p>
         {file && !allowed && <p className="text-clay">This file is for preview only. Select an MP4 within the limit.</p>}
         <div className="flex gap-3 flex-wrap">
@@ -151,7 +171,19 @@ export default function Transcription({ config, clip, player, setBusy }) {
         )) : <p>No transcription jobs yet.</p>)}
         {job && <div className="example">
           <h3 aria-live="polite">{states[job.status]} · {job.language}</h3>
+          {inline && job.status !== 'COMPLETED' && <div className="process" role="status">
+            {['UPLOADING','UPLOADED',job.status === 'EXTRACTING' ? 'EXTRACTING' : 'TRANSCRIBING'].map(s =>
+              <span key={s} className={s===job.status?'current':''}>{states[s]}</span>)}
+          </div>}
+          {inline && job.status === 'COMPLETED' && job.recipe?.title &&
+            <Link className="primary mt-4" to={'/create?job=' + job.id}>Review sharing options</Link>}
           {job.error && <p className="text-sm">{jobMessage(job.error)}</p>}
+          {loadOriginal && job.status === 'COMPLETED' && linkedId !== job.id &&
+            <button className="text-button" onClick={()=>run(async signal=>{
+              setProgress('Opening the original recording...')
+              await loadOriginal(job.id,signal)
+              if(!signal.aborted)setLinkedId(job.id)
+            })}>Load original video</button>}
           {job.transcript && (job.transcript.text || !job.recipe) && <>
             <p className="my-3" lang={job.language}>{job.transcript.text || 'No speech detected.'}</p>
             {job.transcript.words?.length > 0 && <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto">
@@ -200,6 +232,16 @@ export default function Transcription({ config, clip, player, setBusy }) {
           </div>}
           {(job.transcript?.words?.length > 0 || job.recipe?.ingredients?.length > 0 || job.recipe?.steps?.length > 0) &&
             linkedId !== job.id && <p className="text-sm mt-3">Select the original file and submit with the same language to link playback.</p>}
+          {job.status === 'COMPLETED' && !job.recipe && job.transcript?.words?.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm text-muted">Send the transcript to Amazon Bedrock in Sydney to select ingredients and steps. AWS charges may apply.</p>
+              <button className="primary" onClick={() => openJob(job.id, 'recipe')}>Draft recipe with Nova Lite</button>
+            </div>
+          )}
+          {job.status === 'COMPLETED' && <Sensors key={'sensor' + job.id} job={job} token={token}
+            run={run} setJob={setJob} seek={linkedId === job.id ? seekTo : null} />}
+          {job.status === 'COMPLETED' && <RecipeTools key={job.id} job={job} token={token} run={run}
+            setJob={setJob} seek={linkedId === job.id ? seekTo : null} visual={() => openJob(job.id, 'visual')} />}
           <div className="flex flex-wrap gap-4 mt-2">
             {job.canRetry && <button className="text-button" onClick={() => openJob(job.id, 'retry')}>Retry</button>}
             {job.status === 'COMPLETED' && !job.recipe &&

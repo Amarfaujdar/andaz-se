@@ -1,16 +1,16 @@
 # AWS setup · Sydney
 
-Use the existing project, existing private bucket and existing `andaaz` CLI profile. No script creates AWS infrastructure, modifies identity permissions, changes the plan or creates a data access role.
+Use the existing project, existing private bucket and existing `andaaz-team` CLI profile. No script creates AWS infrastructure, modifies identity permissions, changes the plan or creates a data access role.
 
 ## 1. Verify local settings
 
 The following non-secret settings are in both `backend/.env.example` and `ai-worker/.env.example`. Keep both service files in sync. Start in `APP_MODE=local`. The AWS launcher supplies the mode and session tokens.
 
 ```dotenv
-AWS_PROFILE=andaaz
+AWS_PROFILE=andaaz-team
 AWS_REGION=ap-southeast-2
 AWS_DEFAULT_REGION=ap-southeast-2
-S3_BUCKET_NAME=andaaz-se-bits100
+S3_BUCKET_NAME=andaaz-se-bits100-sydney-team2
 BEDROCK_MODEL_ID=amazon.nova-lite-v1:0
 TRANSCRIBE_LANGUAGE=hi-IN
 ```
@@ -18,15 +18,15 @@ TRANSCRIBE_LANGUAGE=hi-IN
 Use [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and the existing named profile with the SDK credential providers. Keep secrets outside Git, command arguments, frontend settings and chat. Prefer short-lived project credentials. Neither global bucket listing nor IAM role lookup is needed.
 
 ```powershell
-aws configure get region --profile andaaz
-aws sts get-caller-identity --profile andaaz --region ap-southeast-2 --query 'length(Account)' --output text
-aws s3api get-bucket-location --profile andaaz --region ap-southeast-2 --bucket andaaz-se-bits100 --query LocationConstraint --output text
+aws configure get region --profile andaaz-team
+aws sts get-caller-identity --profile andaaz-team --region ap-southeast-2 --query 'Account' --output text
+aws s3api get-bucket-location --profile andaaz-team --region ap-southeast-2 --bucket andaaz-se-bits100-sydney-team2 --query LocationConstraint --output text
 npm.cmd run aws:check
 ```
 
-The STS command prints the length of the account identifier. A successful identity check alone says nothing about object access. The last command checks the bucket, browser POST preflights for both local origins, a random nonexistent Transcribe job name and Bedrock metadata. It never starts a batch job or invokes a model. An access denial yields a diagnostic. Optionally, `npm.cmd run aws:check -- --objects` also performs small writes, reads and deletes under both prefixes. This may incur [S3 request and storage charges](https://aws.amazon.com/s3/pricing/). Use it only when object writes and deletion are authorised.
+The STS command should print only `958772492248`. A successful identity check alone says nothing about object access. The last command checks the bucket, browser POST preflights for both local origins, a random nonexistent Transcribe job name and Bedrock metadata. It never starts a batch job or invokes a model. An access denial yields a diagnostic. Optionally, `npm.cmd run aws:check -- --objects` also performs small writes, reads and deletes under both prefixes. This may incur [S3 request and storage charges](https://aws.amazon.com/s3/pricing/). Use it only when object writes and deletion are authorised.
 
-## 2. Current project observations
+## 2. Historical checks on the previous profile
 
 | Check | Result on 2026-12-17 |
 | --- | --- |
@@ -41,7 +41,7 @@ The STS command prints the length of the account identifier. A successful identi
 
 1. In the project account console, check the plan and the organisational policy with the project administrator. [AWS's new signup service list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) places Amazon Transcribe on the Paid Plan. Upgrading can incur charges. An IAM allow alone cannot override an [explicit policy deny](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html). The current plan itself was not queried. Verify that the plan and service controls permit Transcribe in Sydney before testing again.
 2. CORS is already working. Preserve [the local POST rule](../infrastructure/phase2/cors.json) and unrelated settings. Keep all public access blocked, ACLs disabled, TLS and server-side encryption enabled. [S3 CORS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ManageCorsUsing.html) does not grant object permissions.
-3. The [combined AndaazWorker policy draft](../infrastructure/phase2/worker.json) reflects the single-profile setup. The [upload-only subset](../infrastructure/phase2/upload.json) is for future separation. Replace the example account number `111122223333` before validation. There is no need to recreate the existing policy. The worker explicitly names `results/` output and always uses `andaaz-` job names. There is no PassRole, role assumption or deferred execution. The [Transcribe action table](https://docs.aws.amazon.com/service-authorization/latest/reference/list_transcribe.html) documents why StartTranscriptionJob uses a wildcard resource with region and output conditions.
+3. The [combined AndaazWorker policy draft](../infrastructure/phase2/worker.json) reflects the single-profile setup. The [upload-only subset](../infrastructure/phase2/upload.json) is for future separation. Verify the policy targets account `958772492248` before deployment. The worker explicitly names `results/` output and always uses `andaaz-` job names. There is no PassRole, role assumption or deferred execution. The [Transcribe action table](https://docs.aws.amazon.com/service-authorization/latest/reference/list_transcribe.html) documents why StartTranscriptionJob uses a wildcard resource with region and output conditions.
 4. Re-run `npm.cmd run aws:check` and check browser CORS. The access check only verifies read access. The first controlled test with an explicitly consented short MP4 verifies signing, upload and actual billing permissions.
 
 **Policy was NOT validated — manual review required before attachment**. The AWS IAM skill requires this warning because Access Analyzer rejected validation. No policy was attached. An authorised reviewer can validate a prepared local copy with [ValidatePolicy](https://docs.aws.amazon.com/cli/latest/reference/accessanalyzer/validate-policy.html). Review all findings before making changes.

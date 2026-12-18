@@ -16,3 +16,6 @@
 **/.env*
 **/*.pem
 **/*.key
+
+!alexa/
+!alexa/index.cjs

@@ -17,7 +17,7 @@ export function healthRoutes(config) {
       ...local,
       status: ready ? 'ok' : 'degraded',
       checks: { worker, mongodb },
-      ...(config.mode === 'aws' && { region: config.awsRegion, language: config.language,
+      ...(config.mode === 'aws' && { region: config.awsRegion, ...(config.production && { accounts: true }), language: config.language,
         maxBytes: config.maxBytes, maxSeconds: config.maxSeconds }),
     })
   })

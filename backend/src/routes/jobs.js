@@ -1,21 +1,20 @@
-import { timingSafeEqual } from 'node:crypto'
+import { matches } from '../services/accounts.js'
+import { recordReading, voiceRecipe } from '../services/kitchen.js'
+import alexa from '../../../alexa/index.cjs'
 import express from 'express'
 import { publicJob, errorCode } from '../services/jobs.js'
 import { validUpload, JobError } from '../services/uploads.js'
 
 export function jobRoutes(config, jobs, checkAccess) {
   const router = express.Router()
-  const expected = Buffer.from('Bearer ' + config.accessToken)
-
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
-    const supplied = Buffer.from(req.get('authorization') ?? '')
-    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    if (!config.production && !matches(req.get('authorization'), 'Bearer ' + config.accessToken)) {
       return res.status(401).json({ error: 'UNAUTHORIZED' })
     }
     next()
   })
-  router.use(express.json({ limit: '4kb' }))
+  router.use(express.json({ limit: '256kb' }))
   router.get('/', async (_req, res) => {
     res.json({ jobs: (await jobs.recent()).map(job => publicJob(job)) })
   })
@@ -27,6 +26,14 @@ export function jobRoutes(config, jobs, checkAccess) {
     const result = await jobs.reserve(req.body, checkAccess)
     res.status(result.upload ? 201 : 200).json(result)
   })
+  router.get('/voice', async (req, res) => {
+    const recipe = await voiceRecipe(config, req.query.id)
+    res.json(alexa.guide(recipe, req.query.intent, Number(req.query.step)))
+  })
+  router.post('/:id/simulate', async (req, res) => {
+    if (!await recordReading(config, req.params.id, req.body, 'simulator')) return res.status(400).json({ error: 'INVALID_READING' })
+    res.json(publicJob(await jobs.find(req.params.id), true))
+  })
   router.param('id', async (req, res, next, id) => {
     if (/^[0-9a-f]{32}$/.test(id)) req.job = await jobs.find(id)
     if (!req.job) return res.status(404).json({ error: 'JOB_NOT_FOUND' })
@@ -36,6 +43,10 @@ export function jobRoutes(config, jobs, checkAccess) {
   router.post('/:id/confirm', async (req, res) => res.status(202).json(await jobs.confirm(req.job)))
   router.post('/:id/retry', async (req, res) => res.status(202).json(await jobs.retry(req.job)))
   router.post('/:id/captions', async (req, res) => res.status(202).json(await jobs.extractCaptions(req.job)))
+  router.post('/:id/recipe', async (req, res) => res.json(await jobs.draft(req.job)))
+  router.get('/:id/memory', async (req, res) => res.json(await jobs.memory(req.job)))
+  router.post('/:id/visual', async (req, res) => res.json(await jobs.visual(req.job)))
+  router.put('/:id/review', async (req, res) => res.json(await jobs.review(req.job, req.body)))
   router.delete('/:id', async (req, res) => {
     await jobs.remove(req.job)
     res.sendStatus(204)

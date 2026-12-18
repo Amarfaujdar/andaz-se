@@ -6,8 +6,43 @@ from fastapi import APIRouter, Header, HTTPException
 
 from app.schemas.transcription import Job, JobResult, Transcript, RecipeDraft
 from app.services.recipe import draft_recipe
-from app.vision.actions import VisualRequest, analyse
+from app.vision.illustrate import Chapter, illustrate
+from urllib.error import HTTPError
+from app.vision.fusion import combine
+from app.vision.compare import Pair, Feedback, compare
+from app.vision.actions import VisualRequest, analyse, preview, ClipDownloadError
+from botocore import exceptions as sdk
 from app.vision.captions import CaptionQueue
+
+
+def visual_error(error):
+    # Only return categories. AWS messages may include customer data.
+    info = error.response["Error"]
+    if info["Code"] == "ValidationException":
+        message = info.get("Message", "").lower()
+        for category, keywords in (
+            ("MODEL", ("inference profile", "on-demand", "model identifier", "model id")),
+            ("IMAGE", ("image", "jpeg", "resolution")),
+            ("SIZE", ("too long", "too large", "token limit", "input length")),
+            ("CONTENT", ("content", "messages", "text block")),
+        ):
+            if any(word in message for word in keywords):
+                return "BEDROCK_VALIDATION_" + category
+    return "BEDROCK_" + info["Code"]
+
+
+def transport_error(error):
+    if isinstance(error, sdk.ReadTimeoutError):
+        return "BEDROCK_TIMEOUT"
+    if isinstance(error, sdk.SSLError):
+        return "BEDROCK_TLS"
+    if isinstance(error, (sdk.NoCredentialsError, sdk.PartialCredentialsError, sdk.CredentialRetrievalError)):
+        return "BEDROCK_AUTH"
+    if isinstance(error, sdk.ParamValidationError):
+        return "BEDROCK_REQUEST"
+    if isinstance(error, (sdk.ConnectionError, sdk.HTTPClientError)):
+        return "BEDROCK_CONNECTION"
+    return "BEDROCK_UNAVAILABLE"
 
 
 def job_routes(settings, service, captions: CaptionQueue | None = None):
@@ -85,20 +120,79 @@ def job_routes(settings, service, captions: CaptionQueue | None = None):
         except ValueError:
             raise HTTPException(422, "INVALID_MEDIA") from None
 
+    @router.post("/compare")
+    def compare_food(pair: Pair, authorization: str = Header(default="")) -> Feedback:
+        authenticate(authorization)
+        try:
+            return compare(settings, pair)
+        except (ClientError, BotoCoreError):
+            raise HTTPException(503, "BEDROCK_UNAVAILABLE") from None
+        except (KeyError, ValueError, IndexError, TypeError, AttributeError):
+            raise HTTPException(422, "INVALID_VISUAL") from None
+
+    @router.post("/english")
+    def translate(transcript: Transcript, authorization: str = Header(default="")):
+        authenticate(authorization)
+        if not transcript.words or len(transcript.words) > 5000:
+            raise HTTPException(422, "INVALID_TRANSCRIPT")
+        try:
+            from app.services.english import english
+            return english(transcript)
+        except Exception as error:
+            print("Local translation failed:", type(error).__name__, flush=True)
+            raise HTTPException(503, "TRANSLATION_UNAVAILABLE") from None
+
+    @router.get("/art")
+    def art_status(authorization: str = Header(default="")):
+        authenticate(authorization)
+        return {"enabled": bool(settings.story_image_key), "model": settings.story_image_model}
+
+    @router.post("/art")
+    def art(chapter: Chapter, authorization: str = Header(default="")):
+        authenticate(authorization)
+        if not settings.story_image_key:
+            raise HTTPException(503, "IMAGE_KEY_MISSING")
+        try:
+            return illustrate(settings, chapter)
+        except ClientError as error:
+            raise HTTPException(409, visual_error(error)) from None
+        except HTTPError as error:
+            raise HTTPException(409, "IMAGE_HTTP_" + str(error.code)) from None
+        except Exception:
+            raise HTTPException(422, "ILLUSTRATION_FAILED") from None
+
+    @router.post("/motion")
+    def motion(request: VisualRequest, authorization: str = Header(default="")):
+        return process_visual(request, authorization, preview_only=True)
+
     @router.post("/visual")
     def visual(request: VisualRequest, authorization: str = Header(default="")):
+        return process_visual(request, authorization, preview_only=False)
+
+    @router.post("/combined")
+    def combined(request: VisualRequest, authorization: str = Header(default="")):
+        return process_visual(request, authorization, preview_only=False, fusion=True)
+
+    def process_visual(request, authorization, preview_only, fusion=False):
         authenticate(authorization)
         if request.job.bucket != settings.s3_bucket_name or request.job.region != settings.aws_region:
             raise HTTPException(409, "WORKER_CONFIG")
         try:
+            if fusion:
+                return combine(settings, service.s3, request)
+            if preview_only:
+                return preview(service.s3, request)
             return analyse(settings, service.s3, request)
+        except ClipDownloadError:
+            raise HTTPException(503, "CLIP_DOWNLOAD") from None
         except ClientError as error:
             if error.operation_name != "Converse":
                 raise HTTPException(409, "MISSING_OBJECT" if error.response["Error"]["Code"] in
                                     {"NoSuchKey", "404"} else "AWS_ACCESS") from None
-            raise HTTPException(409, "BEDROCK_" + error.response["Error"]["Code"]) from None
-        except BotoCoreError:
-            raise HTTPException(503, "BEDROCK_UNAVAILABLE") from None
+            raise HTTPException(409, visual_error(error)) from None
+        except BotoCoreError as error:
+            print("Visual SDK failure:", type(error).__name__, flush=True)
+            raise HTTPException(503, transport_error(error)) from None
         except (KeyError, ValueError, IndexError, TypeError, AttributeError):
             raise HTTPException(422, "INVALID_VISUAL") from None
 

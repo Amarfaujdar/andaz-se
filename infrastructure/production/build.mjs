@@ -42,7 +42,9 @@ write('voice', {
   },
   Outputs: { Endpoint: output(attr('Voice')) },
 })
+const optionalArtSecret = value => ({'Fn::If':['HasStoryKey',value,ref('AWS::NoValue')]})
 const Parameters = {
+  StoryImageSecretArn: {...string, Default:''},
   Vpc: { Type: 'AWS::EC2::VPC::Id' }, PublicSubnets: { Type: 'List<AWS::EC2::Subnet::Id>' },
   PrivateSubnets: { Type: 'List<AWS::EC2::Subnet::Id>' }, CertificateArn: string,
   HostName: { ...string, AllowedPattern: '[a-z0-9.-]+' }, LoginPrefix: { ...string, AllowedPattern: '[a-z0-9-]+' },
@@ -89,7 +91,7 @@ const Resources = {
   ExecutionRole: role('ecs-tasks.amazonaws.com', {
     ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'],
     Policies: [{ PolicyName: 'Startup', PolicyDocument: policy([{ Effect: 'Allow', Action: 'secretsmanager:GetSecretValue',
-      Resource: [ref('WorkerToken'), ref('IngestToken'), ref('MongoSecretArn')] }]) }],
+      Resource: [ref('WorkerToken'), ref('IngestToken'), ref('MongoSecretArn'),optionalArtSecret(ref('StoryImageSecretArn'))] }]) }],
   }),
   TaskRole: role('ecs-tasks.amazonaws.com', { Policies: [{ PolicyName: 'Cooking', PolicyDocument: policy(statements) }] }),
   Logs: resource('AWS::Logs::LogGroup', { RetentionInDays: 14 }),
@@ -167,7 +169,10 @@ const Resources = {
   ApiAlarm: alarm('HTTPCode_Target_5XX_Count', 'AWS/ApplicationELB',
     [{ Name: 'LoadBalancer', Value: attr('Balancer', 'LoadBalancerFullName') }], 3),
 }
-write('sydney', { Parameters, Resources, Outputs: {
+Resources.Task.Properties.ContainerDefinitions[0].Secrets.push(optionalArtSecret({
+  Name:'STORY_IMAGE_KEY', ValueFrom:ref('StoryImageSecretArn')
+}))
+write('sydney', { Parameters, Conditions:{HasStoryKey:{'Fn::Not':[{'Fn::Equals':[ref('StoryImageSecretArn'),'']}]}}, Resources, Outputs: {
   DnsTarget: output(attr('Balancer', 'DNSName')), Pool: output(ref('Pool')), AlexaClient: output(ref('AlexaClient')),
   Login: output(domain), DevicePolicy: output(ref('DevicePolicy')), Site: output(origin),
 } })

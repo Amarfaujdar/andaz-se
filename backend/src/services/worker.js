@@ -22,24 +22,43 @@ export function workerClient(config) {
       id: job.id, family: config.family, language: job.language,
       bucket: config.bucket, region: config.awsRegion,
     }
-    const endpoint = action === 'visual' ? '/internal/visual' : action === 'recipe' ? '/internal/recipe' :
+    const images = ['visual','motion','combined'].includes(action)
+    const endpoint = action === 'english' ? '/internal/english' : images ? '/internal/' + action : action === 'recipe' ? '/internal/recipe' :
       action === 'captions' ? '/internal/captions/poll' : `/internal/transcribe/${action}`
     const response = await fetch(`${config.workerUrl}${endpoint}`, {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(action === 'visual' ? 145000 : action === 'recipe' ? 70000 : 45000),
+      signal: AbortSignal.timeout(action === 'english' ? 180000 : images ? 210000 : action === 'recipe' ? 70000 : 45000),
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.workerToken },
-      body: JSON.stringify(action === 'recipe' ? job.transcript :
-        action === 'visual' ? { job: metadata, transcript: job.transcript } : metadata),
+      body: JSON.stringify(['recipe','english'].includes(action) ? job.transcript :
+        images ? { job: metadata, transcript: job.transcript } : metadata),
     })
     const result = await response.json()
     if (!response.ok) {
-      const known = ['INVALID_VISUAL', 'INVALID_RECIPE', 'BEDROCK_UNAVAILABLE', 'BEDROCK_AccessDeniedException',
+      const known = ['TRANSLATION_UNAVAILABLE', 'CLIP_DOWNLOAD', 'BEDROCK_TIMEOUT', 'BEDROCK_TLS', 'BEDROCK_AUTH',
+        'BEDROCK_CONNECTION', 'BEDROCK_REQUEST', 'BEDROCK_VALIDATION_MODEL', 'BEDROCK_VALIDATION_IMAGE',
+        'BEDROCK_VALIDATION_SIZE', 'BEDROCK_VALIDATION_CONTENT', 'INVALID_VISUAL', 'INVALID_RECIPE', 'BEDROCK_UNAVAILABLE', 'BEDROCK_AccessDeniedException',
         'BEDROCK_ValidationException', 'BEDROCK_ThrottlingException', 'BEDROCK_ResourceNotFoundException',
         'BEDROCK_ModelNotReadyException', 'AWS_ACCESS', 'AWS_REJECTED', 'INVALID_TRANSCRIPT', 'INVALID_MEDIA', 'MISSING_OBJECT',
         'WORKER_CONFIG', 'WORKER_AUTH', 'TRANSCRIBE_DELETE_DENIED']
       throw new JobError(known.includes(result.detail) ? result.detail : 'WORKER_UNAVAILABLE',
         response.status >= 500)
+    }
+    if (action === 'english') {
+      if (!result.segments?.length || !result.segments.every(s=>typeof s.text==='string' &&
+        Number.isFinite(s.start) && s.start>=0 && Number.isFinite(s.end) && s.end>=s.start))
+        throw new JobError('INVALID_TRANSCRIPT')
+      return result.segments
+    }
+    if (action === 'motion') {
+      if (!Array.isArray(result.times) || !result.times.every(Number.isFinite) ||
+          typeof result.jpeg !== 'string') throw new JobError('INVALID_VISUAL')
+      return result
+    }
+    if (action === 'combined') {
+      if (!result.recipe?.title || !result.recipe.steps?.length || !Array.isArray(result.recipe.ingredients)
+          || !Array.isArray(result.events)) throw new JobError('INVALID_RECIPE')
+      return {recipe:result.recipe, events:result.events}
     }
     if (action === 'visual') {
       if (!Array.isArray(result.events)) throw new JobError('INVALID_VISUAL')

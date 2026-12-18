@@ -5,6 +5,7 @@ const word = new mongoose.Schema({
 }, { _id: false })
 
 const recipeLine = new mongoose.Schema({
+  end: Number, quote: String, optional: Boolean, review: Boolean,
   text: String, time: Number,
 }, { _id: false })
 
@@ -21,6 +22,7 @@ const schema = new mongoose.Schema({
     default: 'UPLOADING',
   },
   duration: Number,
+  hasVideo: {type:Boolean,default:true},
   hasAudio: { type: Boolean, default: true },
   confirmedAt: Date,
   expiresAt: Date,
@@ -30,13 +32,14 @@ const schema = new mongoose.Schema({
   attempts: { type: Number, default: 0 },
   error: String,
   failedStage: String,
+  english: {type: [word], default: undefined},
   transcript: { text: String, words: { type: [word], default: undefined } },
   leaseUntil: Date,
   readings: { type: [new mongoose.Schema({
     offset: Number, grams: Number, celsius: Number, capturedAt: Number, device: String, simulated: Boolean,
   }, { _id: false })], default: undefined },
   events: { type: [new mongoose.Schema({
-    time: Number, action: String, ingredient: String, estimate: String, speech: String, speechTime: Number,
+    stepIndex: Number, time: Number, action: String, ingredient: String, estimate: String, speech: String, speechTime: Number,
     confirmed: String,
   }, { _id: false })], default: undefined },
   recipe: {

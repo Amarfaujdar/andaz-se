@@ -1,3 +1,5 @@
+import RecipeJournal from './RecipeJournal'
+import {mergeEvidence} from '../services/evidence'
 import KitchenTimer from './KitchenTimer'
 import VoiceGuide from './VoiceGuide'
 import { useState } from 'react'
@@ -15,7 +17,10 @@ function Editor({ job, save, cancel }) {
   }
   return <form className="space-y-4" onSubmit={e => {
     e.preventDefault()
-    save({ revision: job.revision, title, ...lines, confirmations })
+    const amountUpdates=job.events?.flatMap((event,i)=>event.ingredient&&confirmations[i]&&event.confirmed!==confirmations[i]?
+      [{...event,confirmed:confirmations[i]}]:[])||[]
+    const ingredients=mergeEvidence(lines,amountUpdates).ingredients
+    save({ revision: job.revision, title, ingredients, steps:lines.steps, confirmations })
   }}>
     <label className="block font-semibold">Recipe title
       <input className="cloud-field" required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} />
@@ -46,12 +51,8 @@ function Editor({ job, save, cancel }) {
       </button>
     </section>)}
     {!!job.events?.length && <button type="button" className="text-button" onClick={() => {
-      const ingredients = job.events.flatMap((e, i) => confirmations[i] && e.ingredient ?
-        [{ text: confirmations[i] + ' ' + e.ingredient, time: e.time }] : [])
-      const steps = job.events.map(e => ({ text: e.action, time: e.time }))
-      setLines({ ingredients: [...lines.ingredients, ...ingredients],
-        steps: [...lines.steps, ...steps].sort((a, b) => a.time - b.time) })
-    }}>Add visible actions and confirmed ingredients</button>}
+      setLines(mergeEvidence(lines,job.events.map((e,i)=>({...e,confirmed:confirmations[i]}))))
+    }}>Merge gestures & confirmed amounts into method</button>}
     <div className="flex flex-wrap gap-4">
       <button className="primary" type="submit">Save family recipe</button>
       <button type="button" className="text-button" onClick={cancel}>Cancel</button>
@@ -87,23 +88,33 @@ function Cook({ recipe, seek, close, session }) {
   </section>
 }
 
-export default function RecipeTools({ job, token, run, setJob, seek, visual }) {
+export default function RecipeTools({ job, token, run, setJob, seek, visual, combined }) {
   const [mode, setMode] = useState('')
   const [choices, setChoices] = useState([])
+
+  const [picks,setPicks]=useState({})
+  const [notes,setNotes]=useState({})
+  const [preview,setPreview]=useState(null)
+  const observations=Object.entries(notes).filter(([,action])=>action.trim()).map(([time,action])=>({time:Number(time),action:action.trim()}))
   const [memory, setMemory] = useState(null)
   const [other, setOther] = useState(null)
   const close = () => setMode('')
   const save = data => run(async signal => {
     setJob(await requestJob(token, '/' + job.id + '/review', 'PUT', data, signal))
+    setNotes({})
+    setPicks({})
     close()
   })
-  if (mode === 'edit') return <Editor job={job} save={save} cancel={close} />
+  const selected=Object.entries(picks).reduce((draft,[index,group])=>{
+    const line=job.recipe?.steps?.[index]
+    if(line&&group)draft[group].push(line)
+    return draft
+  },{steps:[],ingredients:[]})
+  if (mode === 'edit') return <>{job.recipe?.local&&<details><summary>Original speech</summary><p>{job.transcript.text}</p></details>}<Editor job={{...job,recipe:mergeEvidence(job.recipe?.local?selected:job.recipe,[...(job.recipe?.source==='Family recipe'?[]:job.events||[]),...observations])}} save={save} cancel={close} /></>
   if (mode === 'cook' && job.recipe?.steps?.length) return <Cook session={job.id + "-" + job.revision} recipe={job.recipe} seek={seek} close={close} />
   return <section className="mt-4 space-y-3 border-t border-line pt-4">
-    {!job.events ? <>
-      <p className="text-sm text-muted">Send up to eight video frames to Nova Lite in Sydney to check gestures and quantities. AWS charges may apply.</p>
-      <button className="text-button" onClick={visual}>Analyse visible actions</button>
-    </> : job.events.length === 0 ? <p>No clear cooking actions found in the sampled frames.</p> : <>
+    <RecipeJournal {...{job,token,run,seek,visual,combined,picks,setPicks,notes,setNotes,preview,setPreview}} edit={()=>setMode('edit')}/>
+    {!!job.events?.length && <>
       <h4 className="font-semibold">Visible actions</h4>
       <button className="text-button" onClick={() => run(async signal => {
         setMemory(await requestJob(token, '/' + job.id + '/memory', 'GET', undefined, signal))
@@ -112,7 +123,7 @@ export default function RecipeTools({ job, token, run, setJob, seek, visual }) {
         <p>{memory.length ? 'Reference only. Check the amount for this clip.' : 'No earlier confirmed amounts for these ingredients.'}</p>
         {memory.map((m, i) => <p key={i}>{m.title} ? {m.ingredient} ? {m.confirmed} ? {m.action}</p>)}
       </div>}
-      <p className="text-sm text-muted">Estimates describe a single frame. Check the clip for repeated actions and confirm amounts in the editor.</p>
+      <p className="text-sm text-muted">Estimates describe one short video segment. Check the clip for repeated actions and confirm amounts in the editor.</p>
       {job.events.map((e, i) => <article key={i} className="space-y-1 text-sm">
         <button className="word" disabled={!seek} onClick={() => seek(e.time)}>{e.time.toFixed(1)}s</button> {e.action}
         <p>{e.ingredient} · {e.confirmed ? 'Confirmed ' + e.confirmed : e.estimate ? 'Estimate ' + e.estimate : 'Quantity unknown'}</p>
@@ -122,15 +133,15 @@ export default function RecipeTools({ job, token, run, setJob, seek, visual }) {
     </>}
     <div className="flex flex-wrap gap-4">
       <button className="text-button" onClick={() => setMode('edit')}>{job.recipe ? 'Edit recipe' : 'Write recipe'}</button>
-      {!!job.recipe?.steps?.length && <button className="primary" onClick={() => setMode('cook')}>Start cooking</button>}
-      {job.recipe && <button className="text-button" onClick={() => run(async signal => {
+      {!job.recipe?.local&&!!job.recipe?.steps?.length && <button className="primary" onClick={() => setMode('cook')}>Start cooking</button>}
+      {job.recipe&&!job.recipe.local && <button className="text-button" onClick={() => run(async signal => {
         const data = await requestJob(token, '', 'GET', undefined, signal)
         setChoices(data.jobs.filter(j => j.recipeTitle && j.id !== job.id && j.status === 'COMPLETED'))
         setOther(null)
         setMode('compare')
       })}>Compare recipes</button>}
     </div>
-    {!!job.recipe?.steps?.length && <VoiceGuide token={token} id={job.id} run={run} />}
+    {!job.recipe?.local && !!job.recipe?.steps?.length && <VoiceGuide token={token} id={job.id} run={run} />}
     {mode === 'compare' && <>
       {choices.length ? <select className="cloud-field" aria-label="Compare with" value={other?.id || ''}
         onChange={e => {

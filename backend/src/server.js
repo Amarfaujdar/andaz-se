@@ -1,3 +1,4 @@
+import {runArt} from './services/stories.js'
 import { createApp } from './app.js'
 import { readConfig } from './config/env.js'
 import mongoose from 'mongoose'
@@ -30,6 +31,7 @@ if (config.mode === 'aws') {
   }
   jobs = createJobs(config)
 }
+const stopArt=config.mode==='aws'?runArt(config):null
 const app = createApp(config, jobs)
 const server = app.listen(config.port, config.host, (error) => {
   if (error) {
@@ -44,6 +46,7 @@ const server = app.listen(config.port, config.host, (error) => {
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
+    stopArt?.()
     stopRunner?.()
     server.close(() => mongoose.disconnect())
   })

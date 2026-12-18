@@ -4,6 +4,8 @@ import { BrowserRouter } from 'react-router-dom'
 import Home from './social/Shell'
 import './styles.css'
 import './social/heritage.css'
+import './social/cinema.css'
+import './social/modern.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

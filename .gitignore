@@ -44,3 +44,10 @@ Thumbs.db
 iot/esp32/include/settings.h
 .pio/
 *.generated.json
+/ai-worker/models/
+.env
+.env.*
+!.env.example
+node_modules/
+.venv/
+__pycache__/

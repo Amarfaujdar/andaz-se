@@ -1,7 +1,10 @@
+import Sprite from '../social/Sprite'
 import { Link } from 'react-router-dom'
+import {spokenDraft} from '../services/evidence'
+import Engine from '../social/Engine'
 import Sensors from './Sensors'
 import RecipeTools from './RecipeTools'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Trash2 } from 'lucide-react'
 import { jobMessage, requestJob, submitVideo } from '../services/jobs'
 
@@ -33,6 +36,33 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
   const [job, setJob] = useState(null)
+  const storedRecipe = job?.recipe?.ingredients?.length || job?.recipe?.steps?.length ? job.recipe : null
+  const [english,setEnglish]=useState(null)
+  const [original,showOriginal]=useState(false)
+  const [retry,tryAgain]=useState(0)
+  const hindi=job?.status==='COMPLETED' && job.language==='hi-IN' && !!job.transcript?.words?.length
+  const id=job?.id
+  useEffect(()=>{
+    showOriginal(false)
+    setEnglish(null)
+    if(!hindi || !token)return
+    const c=new AbortController()
+    requestJob(token,'/'+id+'/english','POST',undefined,c.signal)
+      .then(({segments})=>{
+        if(!c.signal.aborted)setEnglish({id,words:segments,text:segments.map(s=>s.text).join(' ')})
+      }).catch(()=>{if(!c.signal.aborted)setEnglish({id,failed:true})})
+    return ()=>c.abort()
+  },[hindi,id,token,retry])
+  const translated=hindi&&!original&&english?.id===id&&english?.words
+  const transcript=translated?english:job?.transcript
+  const recipe=useMemo(()=>{
+    if(storedRecipe)return storedRecipe
+    const draft=spokenDraft(transcript)
+    if(!translated||!draft)return draft
+    return {...draft,source:'English translation · original sentence times',
+      steps:translated.map(({start,end,text})=>({time:start,end,text}))}
+  },[storedRecipe,transcript,translated])
+  const displayJob = job && {...job,recipe,transcript}
   const [history, setHistory] = useState(null)
   const [linkedId, setLinkedId] = useState(null)
   const current = useRef(null)
@@ -106,6 +136,7 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
   function openJob(id, action) {
     const suffix = action ? '/' + action : ''
     run(async signal => {
+      if(action==='combined')setProgress('Matching transcript evidence to gestures and drafting your recipe...')
       if(action==='visual')setProgress('Checking visible actions in sampled frames...')
       if(action==='recipe')setProgress('Matching ingredients and steps to your recording...')
       const data = await requestJob(token, '/' + id + suffix,
@@ -171,12 +202,22 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
         )) : <p>No transcription jobs yet.</p>)}
         {job && <div className="example">
           <h3 aria-live="polite">{states[job.status]} · {job.language}</h3>
-          {inline && job.status !== 'COMPLETED' && <div className="process" role="status">
+          {inline && ['UPLOADING','UPLOADED','TRANSCRIBING','EXTRACTING'].includes(job.status) && <div className="process" role="status"><Sprite name="ui/pot-loader" />
             {['UPLOADING','UPLOADED',job.status === 'EXTRACTING' ? 'EXTRACTING' : 'TRANSCRIBING'].map(s =>
               <span key={s} className={s===job.status?'current':''}>{states[s]}</span>)}
           </div>}
-          {inline && job.status === 'COMPLETED' && job.recipe?.title &&
+          {inline && job.status === 'COMPLETED' && storedRecipe?.title &&
             <Link className="primary mt-4" to={'/create?job=' + job.id}>Review sharing options</Link>}
+          {hindi&&<div className="stack">
+            <div className="tabs">
+              <button aria-pressed={!original} onClick={()=>showOriginal(false)}>English</button>
+              <button aria-pressed={original} onClick={()=>showOriginal(true)}>हिन्दी · Original</button>
+            </div>
+            {!original&&(translated?<p className="subtle">English translation · Check amounts against the original Hindi audio.</p>:
+              english?.failed?<p role="alert">Showing Hindi. Translation unavailable. <button className="text-button" onClick={()=>tryAgain(v=>v+1)}>Retry English</button></p>:
+              <p role="status">Translating Hindi into English on the local worker…</p>)}
+          </div>}
+          {inline&&<Engine job={{...displayJob,recipe:storedRecipe}} linked={linkedId===job.id} seek={seekTo}/>}
           {job.error && <p className="text-sm">{jobMessage(job.error)}</p>}
           {loadOriginal && job.status === 'COMPLETED' && linkedId !== job.id &&
             <button className="text-button" onClick={()=>run(async signal=>{
@@ -184,55 +225,22 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
               await loadOriginal(job.id,signal)
               if(!signal.aborted)setLinkedId(job.id)
             })}>Load original video</button>}
-          {job.transcript && (job.transcript.text || !job.recipe) && <>
-            <p className="my-3" lang={job.language}>{job.transcript.text || 'No speech detected.'}</p>
-            {job.transcript.words?.length > 0 && <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto">
-              {job.transcript.words.map((word, index) => (
+          {job.status === 'COMPLETED' && <RecipeTools key={job.id+(translated?'en':'original')} job={displayJob} token={token} run={run}
+            setJob={setJob} seek={linkedId === job.id ? seekTo : null} visual={() => openJob(job.id, 'visual')} combined={job.hasVideo!==false&&!storedRecipe&&!job.events?.length&&job.transcript?.words?.length?()=>openJob(job.id,'combined'):null} />}
+          {transcript && (transcript.text || !recipe) && <details><summary>{translated?'English transcript & sentence timestamps':'Original transcript & word timestamps'}</summary>
+            <p className="my-3" lang={translated?'en':job.language}>{transcript.text || 'No speech detected.'}</p>
+            {transcript.words?.length > 0 && <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto">
+              {transcript.words.map((word, index) => (
                 <button key={index} disabled={linkedId !== job.id} className="word"
                   onClick={() => seekTo(word.start)}>
                   {timestamp(word.start)} · {word.text}
                 </button>
               ))}
             </div>}
-          </>}
-          {job.recipe && <div className="mt-4 border-t border-line pt-4 space-y-3">
-            <div>
-              <h4 className="font-semibold text-base">{job.recipe.title}</h4>
-              <p className="text-sm text-muted">{job.recipe.source}</p>
-            </div>
-            {job.recipe.ingredients?.length > 0 && <div>
-              <h5 className="font-semibold text-sm mb-2">Ingredients</h5>
-              <ul className="space-y-1.5 text-sm">
-                {job.recipe.ingredients.map((item, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    <button disabled={linkedId !== job.id} className="word shrink-0"
-                      onClick={() => seekTo(item.time)}>
-                      {timestamp(item.time)}
-                    </button>
-                    <label><input type="checkbox" className="mr-2" />{item.text}</label>
-                  </li>
-                ))}
-              </ul>
-            </div>}
-            {job.recipe.steps?.length > 0 && <div>
-              <h5 className="font-semibold text-sm mb-2">Method</h5>
-              <ol className="space-y-2 text-sm">
-                {job.recipe.steps.map((step, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    <button disabled={linkedId !== job.id} className="word shrink-0"
-                      onClick={() => seekTo(step.time)}>
-                      {timestamp(step.time)}
-                    </button>
-                    <span>{index + 1}. {step.text}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>}
-            {job.recipe.note && <p className="text-sm text-muted">{job.recipe.note}</p>}
-          </div>}
+          </details>}
           {(job.transcript?.words?.length > 0 || job.recipe?.ingredients?.length > 0 || job.recipe?.steps?.length > 0) &&
             linkedId !== job.id && <p className="text-sm mt-3">Select the original file and submit with the same language to link playback.</p>}
-          {job.status === 'COMPLETED' && !job.recipe && job.transcript?.words?.length > 0 && (
+          {job.status === 'COMPLETED' && !storedRecipe && job.transcript?.words?.length > 0 && (
             <div className="mt-4 space-y-2">
               <p className="text-sm text-muted">Send the transcript to Amazon Bedrock in Sydney to select ingredients and steps. AWS charges may apply.</p>
               <button className="primary" onClick={() => openJob(job.id, 'recipe')}>Draft recipe with Nova Lite</button>
@@ -240,8 +248,6 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
           )}
           {job.status === 'COMPLETED' && <Sensors key={'sensor' + job.id} job={job} token={token}
             run={run} setJob={setJob} seek={linkedId === job.id ? seekTo : null} />}
-          {job.status === 'COMPLETED' && <RecipeTools key={job.id} job={job} token={token} run={run}
-            setJob={setJob} seek={linkedId === job.id ? seekTo : null} visual={() => openJob(job.id, 'visual')} />}
           <div className="flex flex-wrap gap-4 mt-2">
             {job.canRetry && <button className="text-button" onClick={() => openJob(job.id, 'retry')}>Retry</button>}
             {job.status === 'COMPLETED' && !job.recipe &&

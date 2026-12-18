@@ -3,7 +3,7 @@ import { Video, ShieldCheck } from 'lucide-react'
 import Dialog from './Dialog'
 import Transcription from './Transcription'
 
-const allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime']
+const allowedTypes = ['audio/mp4','audio/x-m4a','video/mp4', 'video/webm', 'video/quicktime']
 const maxSize = 250 * 1024 * 1024
 
 function Inline({children}) { return <div className="inline-upload">{children}</div> }
@@ -24,9 +24,10 @@ export default function VideoPreview({ onClose, cloud, inline, access, initialId
     setClip(null)
     setError('')
     if (!allowedTypes.includes(file.type) || !file.size || file.size > maxSize) {
-      setError('Choose a non-empty MP4, WebM or MOV file up to 250 MB.')
+      setError('Choose a non-empty M4A, MP4, WebM or MOV file up to 250 MB.')
       return
     }
+    if(file.type.startsWith('audio/'))file=new File([file],file.name,{type:'video/mp4'})
     setClip({ name: file.name, file, url: URL.createObjectURL(file) })
   }
 
@@ -47,8 +48,8 @@ export default function VideoPreview({ onClose, cloud, inline, access, initialId
       <label className="file-zone" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); chooseFile(event.dataTransfer.files[0]) }}>
         <Video size={30} strokeWidth={1.6} aria-hidden="true" />
-        <strong>{clip ? 'Choose another video' : 'Drop a video or browse files'}</strong>
-        <span className="text-sm">MP4, WebM or MOV · up to 250 MB</span>
+        <strong>{clip ? 'Choose another recording' : 'Drop a video or audio recording, or browse files'}</strong>
+        <span className="text-sm">M4A audio, MP4, WebM or MOV · up to 250 MB</span>
         <input type="file" disabled={busy} accept={allowedTypes.join(',')} className="sr-only"
           onChange={event => { chooseFile(event.target.files[0]); event.target.value = '' }} />
       </label>

@@ -53,11 +53,11 @@ export async function inspectMedia(size, readChunk, maxSeconds) {
     const video = tracks.find(track => track['@type'] === 'Video')
     const hasValidAudio = !audio || (audio.Channels <= 2 && audio.SamplingRate >= 8000 && audio.SamplingRate <= 48000)
     if (container?.Format !== 'MPEG-4' || container.CodecID === 'qt  ' ||
-        !video || !hasValidAudio || !Number.isFinite(container.Duration) || container.Duration <= 0) {
+        (!video && !audio) || !hasValidAudio || !Number.isFinite(container.Duration) || container.Duration <= 0) {
       throw new JobError('INVALID_MEDIA')
     }
     if (tracks.some(track => track.Duration > maxSeconds)) throw new JobError('TOO_LONG')
-    return { duration: container.Duration, hasAudio: Boolean(audio) }
+    return { duration: container.Duration, hasAudio: Boolean(audio), ...(!video && {hasVideo:false}) }
   } finally {
     parser.close()
   }

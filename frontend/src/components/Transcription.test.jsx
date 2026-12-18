@@ -1,12 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import Transcription from './Transcription'
-import { submitVideo } from '../services/jobs'
+import { submitVideo, requestJob } from '../services/jobs'
 
 vi.mock('../services/jobs', () => ({ submitVideo: vi.fn(), requestJob: vi.fn(), jobMessage: String }))
 afterEach(cleanup)
 
 it('shows a cached transcript and seeks to the word in the matching clip', async () => {
+  requestJob.mockResolvedValueOnce({segments:[{start:15,end:15.5,text:'Ghee'}]})
   submitVideo.mockResolvedValueOnce({ id: 'one', status: 'COMPLETED', language: 'hi-IN',
     transcript: { text: 'घी', words: [{ start: 15, end: 15.5, text: 'घी' }] } })
   const player = { current: { play: vi.fn(async () => {}), scrollIntoView: vi.fn() } }
@@ -16,9 +17,12 @@ it('shows a cached transcript and seeks to the word in the matching clip', async
   expect(button.disabled).toBe(true)
   fireEvent.change(screen.getByLabelText(/access code/), { target: { value: 'local' } })
   fireEvent.click(button)
+  fireEvent.click(await screen.findByText('0:15 · Ghee'))
+  expect(player.current.currentTime).toBe(15)
+  fireEvent.click(screen.getByText('हिन्दी · Original'))
   fireEvent.click(await screen.findByText('0:15 · घी'))
   expect(player.current.currentTime).toBe(15)
-  expect(player.current.play).toHaveBeenCalledOnce()
+  expect(player.current.play).toHaveBeenCalledTimes(2)
 })
 
 it('shows an extracted caption recipe for silent videos and seeks to ingredient/step times', async () => {

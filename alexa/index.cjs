@@ -19,12 +19,16 @@ async function handler(event) {
   try {
     const url = new URL('/api/voice', process.env.API_ORIGIN)
     if (url.protocol !== 'https:') throw Error('HTTPS required')
+    url.searchParams.set('intent',intent||'Launch')
+    url.searchParams.set('request',event.request.requestId||'')
+    if(intent==='JumpStepIntent')url.searchParams.set('step',event.request.intent.slots?.step?.value||'')
     if (attrs.id) url.searchParams.set('id', attrs.id)
     const result = await fetch(url, { headers: { Authorization: 'Bearer ' + token },
       redirect: 'error', signal: AbortSignal.timeout(4500) })
     if (result.status === 401) return link
     if (!result.ok) throw Error('Unavailable')
-    return guide(await result.json(), intent, attrs.step)
+    const data=await result.json()
+    return data.story ? reply(data.story,{},false) : guide(data, intent, attrs.step)
   } catch { return reply('I could not reach the cookbook. Please try again later.', {}, true) }
 }
 module.exports = { handler, guide }

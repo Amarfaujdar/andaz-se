@@ -4,7 +4,7 @@ const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
 
 export async function requestJob(token, path = '', method = 'GET', data, signal) {
   const response = await api.request({
-    timeout: path.endsWith('/visual') ? 155000 : path.endsWith('/recipe') ? 80000 : 30000,
+    timeout: (path.endsWith('/visual') || path.endsWith('/motion') || path.endsWith('/combined') || path.endsWith('/english')) ? 220000 : path.endsWith('/recipe') ? 80000 : 30000,
     url: '/jobs' + path, method, data, signal,
     headers: token === 'session' ? {} : { Authorization: 'Bearer ' + token },
   })
@@ -44,6 +44,16 @@ const messages = {
   INVALID_REVIEW: 'Enter a title, at least one line and valid timestamps within the clip.',
   STALE_REVIEW: 'The recipe changed. Refresh before editing again.',
   INVALID_RECIPE: 'Nova Lite could not identify a valid recipe. Your transcript is still available.',
+  BEDROCK_VALIDATION_MODEL: 'Bedrock Converse ValidationException. AWS rejected the model or inference configuration in this region. Your transcript is saved.',
+  BEDROCK_VALIDATION_IMAGE: 'Bedrock Converse ValidationException. AWS rejected the video image. Your transcript is saved.',
+  BEDROCK_VALIDATION_SIZE: 'Bedrock Converse ValidationException. The request exceeded a size limit. Your transcript is saved.',
+  BEDROCK_VALIDATION_CONTENT: 'Bedrock Converse ValidationException. AWS rejected the message format. Your transcript is saved.',
+  CLIP_DOWNLOAD: 'S3 clip download failed before analysis. Check the connection and try the frame preview.',
+  BEDROCK_TIMEOUT: 'Bedrock Converse timed out waiting for a response. AWS may have processed the request. No automatic retry was made.',
+  BEDROCK_CONNECTION: 'Bedrock Converse connection failed. Check network or proxy access to Bedrock Runtime.',
+  BEDROCK_TLS: 'Bedrock Converse failed TLS verification. Check the worker certificate configuration.',
+  BEDROCK_AUTH: 'Bedrock Converse could not load AWS credentials. Refresh the worker profile.',
+  BEDROCK_REQUEST: 'The AWS SDK rejected the Converse request before sending it.',
   BEDROCK_UNAVAILABLE: 'Bedrock Converse was unavailable. Your transcript is saved.',
   TRANSCRIBE_DELETE_DENIED: 'S3 accepted both deletions. Allow transcribe:DeleteTranscriptionJob for this job, then retry Delete.',
   UNAUTHORIZED: 'Sign in again or check the development code. It changes when the local server restarts.',
@@ -58,6 +68,7 @@ const messages = {
   TRANSCRIPTION_FAILED: 'Transcribe could not process the audio. Check the recording before resubmitting.',
   TRANSCRIPTION_TIMEOUT: 'Polling timed out. Retry to check the original job.',
   JOB_ACTIVE: 'This job is still processing. Wait for it to finish before deleting it.',
+  TRANSLATION_UNAVAILABLE: 'English translation is unavailable. Original speech is preserved.',
   INVALID_TRANSCRIPT: 'The result could not be validated. No transcript is being displayed.',
   AWS_REJECTED: 'AWS rejected this request. Check the recording format, permissions and job state.',
 }

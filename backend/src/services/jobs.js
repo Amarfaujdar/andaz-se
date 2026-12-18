@@ -9,6 +9,7 @@ export function publicJob(job, includeTranscript = false) {
   return {
     id: job.id, status: job.status, language: job.language,
     createdAt: job.createdAt, duration: job.duration, error: job.error,
+    hasVideo: job.hasVideo !== false,
     hasAudio: job.hasAudio !== false,
     recipeTitle: job.recipe?.title,
     canRetry: job.status === 'FAILED' && !['INVALID_MEDIA', 'TOO_LONG', 'UPLOAD_MISMATCH',
@@ -103,23 +104,45 @@ export function jobService(config, storage, worker) {
   // Atomically reserve a manual inference across replicas. Never automatically retry a paid call.
   async function infer(job, action, field) {
     if (job.status !== 'COMPLETED') throw new JobError('JOB_ACTIVE')
+    if(job.hasVideo===false && action!=='recipe')throw new JobError('INVALID_MEDIA')
+    if (action === 'combined' && job.events?.length) return publicJob(job,true)
     if (field === 'recipe' && !job.transcript?.words?.length) throw new JobError('INVALID_TRANSCRIPT')
-    if (field === 'recipe' ? job.recipe?.title : job.events) return publicJob(job, true)
-    const leaseUntil = new Date(Date.now() + 180000)
+    if (field === 'recipe' ? (job.recipe?.ingredients?.length || job.recipe?.steps?.length) : job.events?.length) return publicJob(job, true)
+    const leaseUntil = new Date(Date.now() + 240000)
     const lock = await Job.updateOne({ ...scope, _id: job.id, status: 'COMPLETED', __v: job.__v,
       $or: [{ leaseUntil: null }, { leaseUntil: { $lte: new Date() } }] }, { $set: { leaseUntil } })
     if (!lock.modifiedCount) throw new JobError('JOB_ACTIVE')
     try {
       const result = await worker(action, job)
       const updated = await Job.findOneAndUpdate({ ...scope, _id: job.id, __v: job.__v, leaseUntil },
-        { $set: { [field]: result }, $unset: { leaseUntil: 1 }, $inc: { __v: 1 } }, { returnDocument: 'after' })
+        { $set: action === 'combined' ? result : { [field]: result }, $unset: { leaseUntil: 1 }, $inc: { __v: 1 } }, { returnDocument: 'after' })
       if (!updated) throw new JobError('STALE_REVIEW')
       return publicJob(updated, true)
     } finally {
       await Job.updateOne({ ...scope, _id: job.id, leaseUntil }, { $unset: { leaseUntil: 1 } })
     }
   }
+  const translating = new Map()
+  async function english(job) {
+    if(job.status !== 'COMPLETED' || job.language !== 'hi-IN' || !job.transcript?.words?.length)
+      throw new JobError('INVALID_TRANSCRIPT')
+    if(job.english?.length) return {segments:job.english}
+    if(!translating.has(job.id)){
+      const task=worker('english',job).then(async segments=>{
+        const saved=await Job.updateOne({...scope,_id:job.id,status:'COMPLETED'},{$set:{english:segments}},{timestamps:false})
+        if(!saved.matchedCount)throw new JobError('JOB_NOT_FOUND')
+        return {segments}
+      }).finally(()=>translating.delete(job.id))
+      translating.set(job.id,task)
+    }
+    return translating.get(job.id)
+  }
+  const combined = job => infer(job,'combined','recipe')
   const draft = job => infer(job, 'recipe', 'recipe')
+  async function motion(job) {
+    if (job.status !== 'COMPLETED') throw new JobError('JOB_ACTIVE')
+    return worker('motion', job)
+  }
   const visual = job => infer(job, 'visual', 'events')
 
   async function memory(job) {
@@ -167,6 +190,7 @@ export function jobService(config, storage, worker) {
         (job.status === 'UPLOADING' && job.confirmedAt)) throw new JobError('JOB_ACTIVE')
     // Never forget the keys if AWS denies cleanup. A subsequent DELETE can resume.
     job.status = 'DELETING'
+    job.english = undefined
     job.transcript = undefined
     job.recipe = undefined
     await job.save()
@@ -195,6 +219,7 @@ export function jobService(config, storage, worker) {
       if (job.status === 'UPLOADING') {
         const media = await storage.verify(job)
         job.duration = typeof media === 'number' ? media : media.duration
+        job.hasVideo = media.hasVideo !== false
         job.hasAudio = typeof media === 'number' ? true : Boolean(media.hasAudio)
         job.status = 'UPLOADED'
         job.nextRunAt = new Date()
@@ -222,7 +247,7 @@ export function jobService(config, storage, worker) {
           if (result.status === 'COMPLETED') {
             job.transcript = result.transcript
             const hasSpeech = Boolean(result.transcript?.words?.length || result.transcript?.text?.trim())
-            if (hasSpeech) {
+            if (hasSpeech || job.hasVideo===false) {
               job.status = 'COMPLETED'
               job.nextRunAt = undefined
             } else {
@@ -274,7 +299,7 @@ export function jobService(config, storage, worker) {
   }
 
   return {
-    find, reserve, confirm, retry, extractCaptions, draft, visual, review, memory, remove, run, processOne,
-    recent: () => Job.find(scope).select('-transcript -readings -events -recipe.ingredients -recipe.steps -recipe.note').sort({ createdAt: -1 }).limit(20),
+    find, reserve, confirm, retry, extractCaptions, draft, english, combined, visual, motion, review, memory, remove, run, processOne,
+    recent: () => Job.find(scope).select('-transcript -english -readings -events -recipe.ingredients -recipe.steps -recipe.note').sort({ createdAt: -1 }).limit(20),
   }
 }

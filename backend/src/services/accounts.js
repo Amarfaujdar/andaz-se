@@ -59,9 +59,9 @@ export function accounts(config) {
     const jwt = fromVoice ? req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1] : cookie(req, '__Host-session')
     try { return membership(await (fromVoice ? voice : web).verify(jwt)) } catch { return null }
   }
-  async function identity(req) {
+  async function identity(req,fromVoice=false) {
     try {
-      const claims = await web.verify(cookie(req, '__Host-session'))
+      const claims = fromVoice ? await voice.verify(req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]) : await web.verify(cookie(req, '__Host-session'))
       return { family: membership(claims), sub: claims.sub }
     } catch { return null }
   }

@@ -1,4 +1,5 @@
 import { community } from './routes/community.js'
+import {voiceStory} from './services/stories.js'
 import express from 'express'
 import helmet from 'helmet'
 import { fileURLToPath } from 'node:url'
@@ -24,9 +25,10 @@ export function createApp(config, jobs, verifyAccess = () => checkAccess(config)
       res.set('Cache-Control', 'no-store').json({ family })
     })
     app.get('/api/voice', async (req, res) => {
-      const family = await auth.family(req, true)
+      const account=await auth.identity(req,true)
+      const family=account?.family
       if (!family) return res.sendStatus(401)
-      res.set('Cache-Control', 'no-store').json(await voiceRecipe({ ...config, family }, req.query.id))
+      res.set('Cache-Control', 'no-store').json(await voiceStory(config.bucket,account,req.query) || await voiceRecipe({ ...config, family }, req.query.id))
     })
     app.post('/api/readings', express.json({ limit: '2kb' }), async (req, res) => {
       if (!matches(req.get('authorization'), 'Bearer ' + config.ingestToken)) return res.sendStatus(401)

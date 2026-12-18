@@ -10,7 +10,7 @@
     "worker": "cd ai-worker && .venv\\Scripts\\python.exe -m app.main",
     "dev:aws": "node scripts/dev-aws.js",
     "aws:check": "cd ai-worker && .venv\\Scripts\\python.exe -m app.check_aws",
-    "test:integration": "node --test backend/integration/jobs.js",
+    "test:integration": "node --test backend/integration/jobs.js backend/integration/chapters.js",
     "build": "npm run build -w frontend",
     "test": "npm run test -w backend && npm run test -w frontend && npm run test:worker",
     "test:worker": "cd ai-worker && .venv\\Scripts\\python.exe -m pytest -q",

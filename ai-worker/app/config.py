@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     aws_region: Literal["ap-southeast-2"] = "ap-southeast-2"
     aws_default_region: Literal["ap-southeast-2"] = "ap-southeast-2"
     bedrock_model_id: Literal["amazon.nova-lite-v1:0"] = "amazon.nova-lite-v1:0"
+    story_image_key: SecretStr | None = None
+    story_image_model: str = "gpt-image-1.5"
     transcribe_language: Literal["hi-IN", "en-IN"] = "hi-IN"
     use_task_role: bool = False
     aws_profile: str = "andaaz-team"

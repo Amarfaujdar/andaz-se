@@ -1,0 +1,275 @@
+.folio {
+  max-width: 1800px;
+  margin: auto;
+  padding: 0 4vw 52px;
+}
+.folio header,
+.folio nav,
+.folio button,
+.folio a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.folio header {
+  min-height: 80px;
+  justify-content: space-between;
+  font-weight: 650;
+}
+.folio header span {
+  font: 600 22px Playfair;
+}
+.folio main {
+  display: grid;
+  grid-template-columns: 1.23fr 1fr;
+  gap: 5vw;
+  align-items: start;
+}
+.folio figure {
+  margin: 0;
+  position: sticky;
+  top: 22px;
+  height: auto;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  background: #372317;
+}
+.folio figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+}
+.folio figcaption {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  transform: none;
+  font: 500 12px Jakarta;
+  background: #281709dc;
+  color: #fff5e4;
+  padding: 7px 10px;
+}
+.folio article {
+  padding: 3vh 0;
+}
+.folio h1 {
+  font:
+    600 clamp(32px, 3.6vw, 67px)/1.12 Playfair,
+    Hindi;
+  margin: 16px 0;
+}
+.folio h2 {
+  font:
+    550 clamp(24px, 2vw, 39px)/1.4 Jakarta,
+    Hindi;
+  margin: 16px 0;
+}
+.folio small {
+  color: var(--color-clay);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.folio p,
+.folio li {
+  line-height: 1.7;
+  margin: 8px 0;
+}
+.folio details,
+.folio section {
+  padding: 18px 0;
+  border-top: 1px solid var(--color-line);
+}
+.folio summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.folio nav {
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.folio button,
+.folio a {
+  min-height: 46px;
+  min-width: 44px;
+  justify-content: center;
+}
+.folio nav button:not(.primary) {
+  background: var(--tint);
+  padding: 0 12px;
+}
+.folio button:disabled {
+  opacity: 0.5;
+}
+.chapter-meter {
+  display: flex;
+  gap: 3px;
+  margin: 26px 0;
+}
+.chapter-meter i {
+  flex: 1;
+  height: 5px;
+  background: var(--color-line);
+}
+.chapter-meter .read {
+  background: var(--terra);
+}
+.folio figure i {
+  position: absolute;
+  pointer-events: none;
+}
+.cue-steam {
+  inset: 25% 47% 50%;
+  background: #fff8df60;
+  filter: blur(18px);
+  animation: vapour 5s infinite;
+}
+.cue-sunlight {
+  inset: 0;
+  background: linear-gradient(125deg, #ffd99335, transparent 54%);
+  animation: vapour 12s infinite alternate;
+}
+.cue-flame {
+  inset: 72% 30% 15%;
+  background: #ffac2630;
+  filter: blur(25px);
+  animation: vapour 1s infinite alternate;
+}
+@keyframes vapour {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    transform: translateY(-22%);
+    opacity: 0.85;
+  }
+}
+@media (min-width: 861px) {
+  .folio figure.cover {
+    aspect-ratio: 4/5;
+  }
+  .folio figure.cover img {
+    object-fit: cover;
+  }
+}
+@media (max-width: 860px) {
+  .folio main {
+    display: block;
+  }
+  .folio figure {
+    height: auto;
+    aspect-ratio: 1.5;
+    position: relative;
+    top: auto;
+  }
+  .folio header span {
+    display: none;
+  }
+  .folio header {
+    min-height: 62px;
+  }
+  .folio nav {
+    gap: 5px;
+  }
+  .folio nav button:not(.primary),
+  .folio nav .primary {
+    padding: 0 9px;
+  }
+  .folio nav {
+    position: sticky;
+    bottom: 0;
+    background: var(--color-paper);
+    padding: 10px 0;
+    z-index: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio * {
+    animation: none !important;
+  }
+}
+.folio {
+  max-width: 1180px;
+}
+.folio figure.cover,
+.folio figure.illustrated {
+  border-radius: 32px;
+  background: radial-gradient(ellipse at center, #fff7da, #efba69);
+  aspect-ratio: 1.32;
+}
+.folio .scene-art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.folio figure.cover .scene-art img {
+  position: static;
+  object-fit: contain;
+}
+.folio .scene-art .pose {
+  width: 58%;
+  height: 79%;
+}
+.folio .scene-art .step-art {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 25%;
+  max-height: 85%;
+}
+.folio .step-art img.sprite {
+  max-height: 110px;
+  width: 100%;
+  min-height: 0;
+}
+.folio figure .generated {
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.folio nav button,
+.folio figcaption {
+  border-radius: 30px;
+}
+.folio .secondary img {
+  width: 27px;
+  height: 30px;
+}
+.folio nav {
+  justify-content: space-between;
+}
+.folio h1 {
+  font-size: clamp(26px, 3vw, 42px);
+}
+.folio h2 {
+  font-size: clamp(21px, 2vw, 31px);
+}
+.folio dialog .sprite {
+  width: 100px;
+  height: 110px;
+  margin: 15px auto;
+}
+@media (max-width: 860px) {
+  .folio figure.cover,
+  .folio figure.illustrated {
+    aspect-ratio: 1.55;
+  }
+  .folio article {
+    padding: 16px 0;
+  }
+  .folio nav {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .folio header {
+    font-size: 13px;
+  }
+  .folio .chapter-meter {
+    margin: 14px 0;
+  }
+  .folio nav {
+    margin: 14px 0;
+  }
+}

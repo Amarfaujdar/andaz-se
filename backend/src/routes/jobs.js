@@ -45,6 +45,9 @@ export function jobRoutes(config, jobs, checkAccess) {
   router.post('/:id/captions', async (req, res) => res.status(202).json(await jobs.extractCaptions(req.job)))
   router.post('/:id/recipe', async (req, res) => res.json(await jobs.draft(req.job)))
   router.get('/:id/memory', async (req, res) => res.json(await jobs.memory(req.job)))
+  router.post('/:id/motion', async (req, res) => res.json(await jobs.motion(req.job)))
+  router.post('/:id/english', async (req,res)=> res.json(await jobs.english(req.job)))
+  router.post('/:id/combined', async (req,res) => res.json(await jobs.combined(req.job)))
   router.post('/:id/visual', async (req, res) => res.json(await jobs.visual(req.job)))
   router.put('/:id/review', async (req, res) => res.json(await jobs.review(req.job, req.body)))
   router.delete('/:id', async (req, res) => {

@@ -35,6 +35,10 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   }
   const worker = async action => {
     actions.push(action)
+    if (action === 'combined') return {
+      recipe: {title:'Fusion test',ingredients:[{text:'ingredient',time:1,review:true}],steps:[{text:'Method',time:1,end:2,quote:'source'}]},
+      events:[{action:'Visible cue',time:2,stepIndex:0}]
+    }
     if (action === 'visual') return [{ time: 2, action: 'Stir', estimate: '1 pinch' }]
     if (action === 'recipe') return { title: 'Test', ingredients: [], steps: [{ text: 'test', time: 1 }] }
     if (action === 'start') return { status: 'IN_PROGRESS' }
@@ -72,6 +76,17 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   const restarted = jobService(config, storage, worker)
   await restarted.processOne()
   assert.equal((await api(path)).data.transcript.words[0].text, 'घी')
+  const alternate = 'b'.repeat(32)
+  const original = await Job.findById(upload.data.job.id).lean()
+  await Job.create({...original,_id:alternate,sha256:'c'.repeat(64),recipe:{title:'Empty captions',ingredients:[],steps:[]}})
+  const fusion = await api('/'+alternate+'/combined','POST')
+  assert.equal(fusion.status,200)
+  assert.equal(fusion.data.recipe.steps[0].quote,'source')
+  assert.equal(fusion.data.events[0].stepIndex,0)
+  assert.equal(fusion.data.recipe.ingredients[0].review,true)
+  const cachedFusion=await api('/'+alternate+'/combined','POST')
+  assert.deepEqual(cachedFusion.data.recipe,fusion.data.recipe)
+  await Job.deleteOne({_id:alternate})
   const drafts = await Promise.all([api(path + '/recipe', 'POST'), api(path + '/recipe', 'POST')])
   const draft = drafts.find(r => r.status === 200)
   assert.ok(drafts.every(r => [200, 409].includes(r.status)))
@@ -104,6 +119,9 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   assert.equal((await social(otherServer,'/post',source)).status,409)
   assert.equal((await social(server,'/post',{...source,parent:saved.id,scope:'public',consent:true})).status,403)
   const shared = await (await social(server,'/post',{...source,scope:'public',consent:true})).json()
+  assert.equal((await (await social(server,'/cook',{id:shared.id,action:'start'})).json()).host,true)
+  assert.equal((await (await social(otherServer,'/cook',{id:shared.id,action:'join'})).json()).live,false)
+  assert.equal((await (await social(server,'/cook',{id:shared.id,action:'stop'})).json()).live,false)
   const foreignFeed = await (await social(otherServer)).json()
   assert.equal(foreignFeed.posts.length,1)
   assert.equal(foreignFeed.posts[0].job,undefined)
@@ -128,7 +146,7 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   assert.equal((await api('/uploads', 'POST', meta)).data.job.status, 'COMPLETED')
   assert.equal(signed, 1)
   assert.equal((await api(path, 'DELETE')).status, 204)
-  assert.deepEqual(actions, ['start', 'poll', 'recipe', 'visual', 'delete'])
+  assert.deepEqual(actions, ['start', 'poll', 'combined', 'recipe', 'visual', 'delete'])
   assert.equal((await (await social(server)).json()).posts.length,0)
   assert.equal(deleted, 1)
   assert.equal((await api(path)).status, 404)

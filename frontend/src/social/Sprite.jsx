@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState, useRef } from 'react'
+import { manifest } from '../utils/resolveSprites'
 import { useReducedMotion } from 'motion/react'
 
 const shortcuts = {
@@ -11,9 +12,9 @@ const shortcuts = {
   bell: 'ui/bell',
   heart: 'ui/heart',
 }
-let request
+
 export function resolveSprite(data, name) {
-  const [group, id] = (shortcuts[name] || name).split('/')
+  const [group, id] = (Object.hasOwn(shortcuts, name) ? shortcuts[name] : name).split('/')
   const category = data?.categories[group]
   if (!category) return
   const loop = category.loops?.[id]
@@ -21,7 +22,7 @@ export function resolveSprite(data, name) {
     .map((key) => {
       const sprite =
         category.sprites[key] || Object.values(category.sprites).find((s) => s.aliases?.includes(key))
-      if (sprite && /^[\w-]+\.png$/.test(sprite.file)) return '/sprites/' + group + '/' + sprite.file
+      if (sprite && /^[^/\\]+\.png$/i.test(sprite.file)) return category.basePath + encodeURIComponent(sprite.file)
     })
     .filter(Boolean)
   if (frames.length) return { frames, fps: loop?.fps || 6 }
@@ -29,19 +30,14 @@ export function resolveSprite(data, name) {
 
 export default function Sprite({ name, className = '', alt = '', paused = false }) {
   const ref = useRef(null)
-  const [data, set] = useState(null),
-    [frame, advance] = useState(0)
+  const [failed, setFailed] = useState('')
+  const [frame, advance] = useState(0)
   const reduce = useReducedMotion()
-  useEffect(() => {
-    request ??= fetch('/sprites/manifest.json')
-      .then((r) => r.json())
-      .catch(() => null)
-    request.then(set)
-  }, [])
-  const art = resolveSprite(data, name)
+  const art = resolveSprite(manifest, name)
+  const src = art?.frames[frame % art.frames.length]
   const length = art?.frames.length
   useEffect(() => {
-    if (!length || length < 2 || paused || reduce || !window.IntersectionObserver) return
+    if (!ref.current || !length || length < 2 || paused || reduce || !window.IntersectionObserver) return
     let timer
     const observer = new IntersectionObserver(([entry]) => {
       clearInterval(timer)
@@ -53,18 +49,16 @@ export default function Sprite({ name, className = '', alt = '', paused = false 
       clearInterval(timer)
       observer.disconnect()
     }
-  }, [length, paused, reduce, art?.fps])
+  }, [name, failed, length, paused, reduce, art?.fps])
+  if (!src || failed === name) return alt ? <span className="cue">{alt}</span> : null
   return (
     <img
       ref={ref}
       draggable={false}
       alt={alt}
       className={'sprite ' + className}
-      src={art?.frames[frame % length] || '/sprites/ui/sparkles.png'}
-      onError={(e) => {
-        if (!e.currentTarget.src.endsWith('sparkles.png'))
-          e.currentTarget.src = '/sprites/ui/sparkles.png'
-      }}
+      src={src}
+      onError={() => setFailed(name)}
     />
   )
 }

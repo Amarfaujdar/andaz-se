@@ -384,15 +384,6 @@
         }
       },
       "loops": {
-        "stirring": {
-          "frames": [
-            "stir-01",
-            "stir-02",
-            "stir-03"
-          ],
-          "fps": 5,
-          "loop": true
-        },
         "simmer-cycle": {
           "frames": [
             "simmering-idle",
@@ -401,6 +392,15 @@
             "stir-03"
           ],
           "fps": 4,
+          "loop": true
+        },
+        "stirring": {
+          "frames": [
+            "stir-01",
+            "stir-02",
+            "stir-03"
+          ],
+          "fps": 5,
           "loop": true
         }
       }
@@ -640,7 +640,7 @@
             "trimHeight": 279
           }
         },
-        "kulhad": {
+        "kullhad": {
           "file": "kullhad.png",
           "source": {
             "width": 299,
@@ -648,7 +648,10 @@
             "hasAlpha": true,
             "trimWidth": 287,
             "trimHeight": 238
-          }
+          },
+          "aliases": [
+            "kulhad"
+          ]
         },
         "masala-dabba": {
           "file": "masala-dabba.png",
@@ -1089,7 +1092,7 @@
             "trimHeight": 175
           }
         },
-        "star": {
+        "start": {
           "file": "start.png",
           "needsRename": true,
           "source": {
@@ -1098,7 +1101,10 @@
             "hasAlpha": true,
             "trimWidth": 221,
             "trimHeight": 215
-          }
+          },
+          "aliases": [
+            "star"
+          ]
         },
         "volume": {
           "file": "volume.png",

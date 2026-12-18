@@ -64,10 +64,11 @@ const secret = () => resource('AWS::SecretsManager::Secret', {
   GenerateSecretString: { PasswordLength: 56, ExcludePunctuation: true },
 })
 const statements = ['worker', 'nova'].flatMap(name => JSON.parse(read('../phase2/' + name + '.json')).Statement)
+statements.push({Effect:'Allow', Action:['dynamodb:GetItem','dynamodb:PutItem','dynamodb:DeleteItem'], Resource:attr('RecipeTable')})
 const env = values => Object.entries(values).map(([Name, Value]) => ({ Name, Value }))
 const container = (Name, image, extra, secrets) => ({
   Name, Essential: true, Image: ref(image), Environment: env({
-    APP_MODE: 'aws', AWS_REGION: 'ap-southeast-2', S3_BUCKET_NAME: 'andaaz-se-bits100-sydney-team2', ...extra,
+    RECIPE_TABLE: ref('RecipeTable'), APP_MODE: 'aws', AWS_REGION: 'ap-southeast-2', S3_BUCKET_NAME: 'andaaz-se-bits100-sydney-team2', ...extra,
   }),
   Secrets: Object.entries({ WORKER_TOKEN: 'WorkerToken', ...secrets }).map(([Name, key]) => ({ Name, ValueFrom: ref(key) })),
   LogConfiguration: { LogDriver: 'awslogs', Options: { 'awslogs-group': ref('Logs'),
@@ -79,6 +80,12 @@ const alarm = (MetricName, Namespace, Dimensions, Threshold = 1) => resource('AW
   AlarmActions: [ref('AlarmTopicArn')],
 })
 const Resources = {
+  RecipeTable: { ...resource('AWS::DynamoDB::Table', {
+    BillingMode:'PAY_PER_REQUEST', AttributeDefinitions:[{AttributeName:'pk',AttributeType:'S'}],
+    KeySchema:[{AttributeName:'pk',KeyType:'HASH'}],
+    TimeToLiveSpecification:{AttributeName:'expiresAt',Enabled:true},
+    SSESpecification:{SSEEnabled:true},
+  }), DeletionPolicy:'Retain', UpdateReplacePolicy:'Retain' },
   Pool: { ...resource('AWS::Cognito::UserPool', {
     UsernameAttributes: ['email'], AutoVerifiedAttributes: ['email'], AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
     Policies: { PasswordPolicy: { MinimumLength: 14 } },

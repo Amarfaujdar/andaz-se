@@ -84,10 +84,12 @@ export function KitchenProvider({ children }) {
       }
     }
     const timer = setInterval(refresh, 30000)
+    window.addEventListener('recipe-ready', refresh)
     window.addEventListener('focus', refresh)
     return () => {
       ctl.abort()
       clearInterval(timer)
+      window.removeEventListener('recipe-ready', refresh)
       window.removeEventListener('focus', refresh)
     }
   }, [signed, api])

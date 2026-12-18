@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
 import Sprite from './Sprite'
+import { spriteKey } from '../utils/resolveSprites'
 import { useKitchen } from './state'
 export const dishes = [
   ['Halwa', 'gajar-ka-halwa', /gajar.*halwa|carrot halwa|गाजर.*हलवा/i],
@@ -12,7 +13,7 @@ export const dishes = [
   ['Gulab jamun', 'gulab-jamun', /gulab jamun/i],
   ['Chole', 'chole-bhature', /chole bhature/i],
 ]
-export const dishFor = (p) => dishes.find((d) => d[2].test(p.title))?.[1]
+export const dishFor = (p) => spriteKey('dishes',p.dishKey || p.title) || dishes.find((d) => d[2].test(p.title))?.[1]
 export default function DishArt({ post, cover = false }) {
   const { api } = useKitchen()
   const [art, set] = useState(null)

@@ -1,3 +1,4 @@
+import { cooking, normalize } from '../services/recipes.js'
 import {storyRoutes,queue,discardArt} from '../services/stories.js'
 import express from 'express'
 import { Member, Post, Message, Session } from '../models/Community.js'
@@ -17,6 +18,12 @@ const lines = (list) =>
     : []
 const sample = (id) => /^sample-[0-5]$/.test(id)
 const key = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32)
+
+async function updateVisibility(config, post) {
+  const path = 'recipes/'+post.id
+  const recipe = await cooking(config,path)
+  await cooking(config,path,'PUT',{...recipe,visibility:post.scope})
+}
 
 export function community(config, auth) {
   const r = express.Router()
@@ -178,7 +185,7 @@ export function community(config, auth) {
     const steps = recipe ? recipe.steps.map((s) => s.text) : lines(b.steps)
     const ingredients = recipe ? recipe.ingredients.map((i) => i.text) : lines(b.ingredients)
     if (!title || !steps.length) return res.sendStatus(400)
-    const post = await Post.create({
+    const post = new Post({
       _id: randomUUID(),
       bucket,
       author: me.id,
@@ -198,6 +205,13 @@ export function community(config, auth) {
       challenge: clean(b.challenge, 70),
       cover: clean(b.cover, 15),
     })
+    if (config.recipeTable) {
+      post.structured = true
+      const normalized = normalize({...post.toObject(), id:post.id, duration:job?.duration || 0,
+        source:job && job.recipe.source!=='Family recipe' ? (job.transcript?.words?.length ? 'transcript':'vision') : 'manual'})
+      await cooking(config,'recipes/'+post.id,'PUT',normalized)
+    }
+    await post.save()
     const queued = b.illustrate===true && steps.length<=12
       ? await queue(config,post,steps.map((_,i)=>i)).catch(()=>false) : false
     res.json({id:post.id,queued})
@@ -241,16 +255,18 @@ export function community(config, auth) {
         if(!own||own.media||own.parent||own.comments.length)return res.sendStatus(403)
         own.scope='public'
         await own.save()
+        if (own.structured) await updateVisibility(config,own)
       } else if (action === 'delete') {
-        if(!await Post.exists({...match,author:me.id}))return res.sendStatus(403)
+        const own = await Post.findOne({...match,author:me.id})
+        if (!own) return res.sendStatus(403)
+        if (own.structured) await cooking(config,'recipes/'+id,'DELETE')
         await discardArt(s3,bucket,id)
         if (!(await Post.deleteOne({ ...match, author: me.id })).deletedCount) return res.sendStatus(403)
       } else if (action === 'private') {
-        if (
-          !(await Post.updateOne({ ...match, author: me.id }, { scope: 'family', media: false }))
-            .matchedCount
-        )
-          return res.sendStatus(403)
+        const own = await Post.findOneAndUpdate({ ...match, author: me.id }, { scope:'family',media:false },
+          { returnDocument:'after' })
+        if (!own) return res.sendStatus(403)
+        if (own.structured) await updateVisibility(config,own)
       } else return res.sendStatus(400)
     }
     res.sendStatus(204)

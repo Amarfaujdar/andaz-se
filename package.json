@@ -6,6 +6,9 @@
   "engines": { "node": ">=24" },
   "workspaces": ["frontend", "backend"],
   "scripts": {
+    "sync:sprites": "npm run sync:sprites -w frontend",
+    "predev": "npm run sync:sprites",
+    "prebuild": "npm run sync:sprites",
     "dev": "concurrently --kill-others --names web,api,worker --prefix-colors yellow,cyan,green \"npm run dev -w frontend\" \"npm run dev -w backend\" \"npm run worker\"",
     "worker": "cd ai-worker && .venv\\Scripts\\python.exe -m app.main",
     "dev:aws": "node scripts/dev-aws.js",

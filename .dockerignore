@@ -5,6 +5,8 @@
 !frontend/package.json
 !frontend/index.html
 !frontend/vite.config.js
+!frontend/scripts/
+!frontend/scripts/build-manifest.mjs
 !frontend/src/
 !frontend/src/**
 !frontend/public/

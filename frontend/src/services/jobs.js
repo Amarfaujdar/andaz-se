@@ -11,13 +11,13 @@ export async function requestJob(token, path = '', method = 'GET', data, signal)
   return response.data
 }
 
-export async function submitVideo(token, file, language, progress, signal) {
+export async function submitVideo(token, file, language, progress, signal, publication) {
   progress('Checking the clip…')
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
   const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
   progress('Checking Sydney Transcribe access…')
   const { job, upload } = await requestJob(token, '/uploads', 'POST', {
-    size: file.size, type: file.type, language, sha256,
+    size: file.size, type: file.type, language, sha256, ...publication,
   }, signal)
   if (upload) {
     const form = new FormData()
@@ -64,6 +64,7 @@ const messages = {
   INVALID_MEDIA: 'Choose an MP4 with a video track (and optional mono or stereo audio).',
   MISSING_OBJECT: 'The stored video is no longer available. Delete this job and upload again.',
   TOO_LONG: 'This clip exceeds the configured duration limit.',
+  ALREADY_UPLOADED: 'This recording already exists. Open Recent jobs to review sharing options.',
   UPLOAD_MISMATCH: 'The stored video did not match the selected file.',
   TRANSCRIPTION_FAILED: 'Transcribe could not process the audio. Check the recording before resubmitting.',
   TRANSCRIPTION_TIMEOUT: 'Polling timed out. Retry to check the original job.',

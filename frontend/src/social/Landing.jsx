@@ -1,14 +1,12 @@
-import { recommend } from './recommend'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
 import DishArt, { dishes } from './DishArt'
 import { Search, ArrowRight, Plus, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react'
 import Sprite from './Sprite'
 
 import { useKitchen } from './state'
-import { samples, picture } from './data'
-import { Save, Avatar, Actions, By, Follow, Tabs, Empty } from './ui'
+import { samples } from './data'
+import { Save, Avatar, Tabs, Empty } from './ui'
 import Dialog from '../components/Dialog'
 import { Scene } from '../scenes/Scene'
 
@@ -30,9 +28,15 @@ function Bloom() {
   )
 }
 function Welcome({ family, choose, items }) {
-  const { me, person } = useKitchen()
+  const { me, person, saved } = useKitchen()
+  const [savedOnly, filterSaved] = useState(false)
+  const [hour, setHour] = useState(() => new Date().getHours())
+  useEffect(() => {
+    const timer = setInterval(() => setHour(new Date().getHours()), 60000)
+    return () => clearInterval(timer)
+  }, [])
   const [category, select] = useState('')
-  const filtered = items.filter(
+  const filtered = items.filter(p => !savedOnly || saved.includes(p.id)).filter(
     (p) =>
       !category ||
       p.title.toLowerCase().includes(category.toLowerCase()) ||
@@ -54,6 +58,9 @@ function Welcome({ family, choose, items }) {
         Kya pakana hai?
         <ArrowRight size={18} />
       </Link>
+      <div className="rasoi-banner">
+        <span>{hour < 5 ? 'Late-night bites' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}</span>
+      </div>
       <div className="categories">
         {dishes.map(([label, asset]) => (
           <button
@@ -74,6 +81,9 @@ function Welcome({ family, choose, items }) {
           value={family ? 'Family Only' : 'Community Dadis'}
           change={(v) => choose(v === 'Family Only')}
         />
+        <button className="cue saved-chip" aria-pressed={savedOnly} onClick={()=>filterSaved(!savedOnly)}>
+          <Sprite name="heart"/> Saved ({saved.length})
+        </button>
       </div>
       <div className="row between">
         <h2>{family ? 'Our family recipes' : 'Recipe deck'}</h2>
@@ -94,10 +104,10 @@ function Welcome({ family, choose, items }) {
           ))}
         </div>
       </div>
-      <div className="recipe-deck" ref={rail} key={category + family}>
+      <div className="recipe-deck" ref={rail} key={category + family + savedOnly}>
         {filtered.map((p) => (
           <article key={p.id}>
-            <Link to={'/recipe/' + p.id}>
+            <Link to={(p.steps.length ? '/recipe/' : '/details/') + p.id}>
               <small>
                 {p.sample ? 'Sample · ' : ''}
                 {p.region || p.category || 'Family kitchen'}
@@ -112,6 +122,11 @@ function Welcome({ family, choose, items }) {
           </article>
         ))}
       </div>
+      {family && filtered.length > 0 && (
+        <Link to="/family" className="text-button">
+          Manage family
+        </Link>
+      )}
       {!filtered.length && (
         <Empty title={family ? 'No matching family recipes' : 'No matching recipes'}>
           <Link className="text-button" to={family ? '/family' : '/create'}>
@@ -238,56 +253,6 @@ function Stories() {
     </section>
   )
 }
-export function Feed({ posts }) {
-  const [tab, change] = useState('For you')
-  const { following, saved } = useKitchen()
-  const list =
-    tab === 'Family'
-      ? posts.filter((p) => p.scope === 'family')
-      : tab === 'Following'
-        ? posts.filter((p) => following.includes(p.author))
-        : tab === 'Latest'
-          ? posts
-          : recommend(posts, saved, following)
-  return (
-    <section className="wide feed" id="feed">
-      <div className="section-title">
-        <h2>{posts[0]?.scope === 'family' ? 'Family stories' : 'From the community'}</h2>
-        <Tabs items={['For you', 'Following', 'Latest']} value={tab} change={change} />
-      </div>
-      {!list.length ? (
-        <Empty title="No recipes here yet." />
-      ) : (
-        <div className="feed-grid">
-          {list.map((p) => (
-            <article key={p.id}>
-              <div className="row between">
-                <By post={p} />
-                <Follow id={p.author} />
-              </div>
-              <Link to={'/recipe/' + p.id} className="feed-image">
-                <motion.img
-                  layoutId={'picture' + p.id}
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ duration: 0.55 }}
-                  src={picture(p)}
-                  alt={p.sample ? p.title : 'Illustrative recipe cover'}
-                  loading="lazy"
-                />
-              </Link>
-              <Actions post={p} />
-              <Link to={'/recipe/' + p.id}>
-                <h3>{p.title}</h3>
-              </Link>
-              <p>{p.memory}</p>
-              {!p.sample && <small>Illustrative cover</small>}
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
 export default function Landing() {
   const [open, toggle] = useState(false)
   const [family, choose] = useState(false)
@@ -301,14 +266,7 @@ export default function Landing() {
   return (
     <>
       <Welcome family={family} choose={choose} items={deck} />
-      {family ? (
-        <Link to="/family" className="text-button">
-          Manage family
-        </Link>
-      ) : (
-        <Stories />
-      )}
-      <Feed posts={items} />
+      {!family && <Stories />}
       <div className="wide dabba">
         <Bloom />
         <h2>Seven spices, a thousand memories.</h2>

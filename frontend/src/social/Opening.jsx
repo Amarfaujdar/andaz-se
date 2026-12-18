@@ -1,19 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { dishes } from './DishArt'
+import { Link } from 'react-router-dom'
+import { useKitchen } from './state'
 import { useLocation } from 'react-router-dom'
 import Sprite from './Sprite'
 
 export default function Opening() {
   const { pathname } = useLocation()
-  const reduce = useReducedMotion()
+  const { posts } = useKitchen()
   const dialog = useRef()
   const [open, set] = useState(() => {
     try {
-      return (
-        pathname === '/' &&
-        !localStorage.getItem('andaaz.film') &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      )
+      return pathname === '/' && !localStorage.getItem('andaaz.film')
     } catch {
       return false
     }
@@ -30,26 +28,23 @@ export default function Opening() {
     } catch {}
     const el = dialog.current
     el.showModal()
-    const t = setTimeout(() => set(false), reduce ? 2500 : 2600)
-    return () => {
-      clearTimeout(t)
-      el.close()
-    }
-  }, [open, reduce])
+    return () => el.close()
+  }, [open])
   if (!open) return null
   return (
-    <dialog ref={dialog} className="opening" aria-label="Andaaz Se opening" onCancel={() => set(false)}>
+    <dialog ref={dialog} className="dadi-welcome" aria-label="Andaaz Se opening" onCancel={() => set(false)}>
       <Sprite name="hello" className="welcome-dadi"/>
-      <div className="opening-copy">
-        <div>
-          Andaaz <i>Se</i>
-        </div>
-        <h1>
-          Dadi ke haath ka andaaz,<br/> <em>Alexa ke saath.</em>
-        </h1>
-        <p>Preserve the taste. Relive the memories. Pass on the tradition.</p>
+      <h1>Namaste, welcome to Dadi’s rasoi</h1>
+      <p>What shall we cook today?</p>
+      <div className="step-tags">
+        {dishes.slice(0,4).map(([label,key,pattern]) => {
+          const post = posts.find(p => p.steps.length && pattern.test(p.title))
+          return post && <Link className="cue" key={key} onClick={()=>set(false)} to={'/recipe/'+post.id}>
+            <Sprite name={'dishes/'+key}/>{label}
+          </Link>
+        })}
       </div>
-      <button onClick={() => set(false)}>Skip intro →</button>
+      <button className="primary" onClick={()=>set(false)}>Explore Home</button>
     </dialog>
   )
 }

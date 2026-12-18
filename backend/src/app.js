@@ -1,3 +1,4 @@
+import { recipeRoutes, echoVoice, ownerKey } from './services/recipes.js'
 import { community } from './routes/community.js'
 import {voiceStory} from './services/stories.js'
 import express from 'express'
@@ -17,6 +18,8 @@ export function createApp(config, jobs, verifyAccess = () => checkAccess(config)
   } } } : {}))
   app.use(healthRoutes(config))
   const auth = config.production ? accounts(config) : null
+  app.use('/api/recipes',express.json({limit:'2kb'}))
+  recipeRoutes(app,config,auth)
   if (config.mode === 'aws') app.use('/api/community', community(config, auth))
   if (config.production) {
     app.use('/auth', auth.router)
@@ -28,7 +31,7 @@ export function createApp(config, jobs, verifyAccess = () => checkAccess(config)
       const account=await auth.identity(req,true)
       const family=account?.family
       if (!family) return res.sendStatus(401)
-      res.set('Cache-Control', 'no-store').json(await voiceStory(config.bucket,account,req.query) || await voiceRecipe({ ...config, family }, req.query.id))
+      res.set('Cache-Control', 'no-store').json(await echoVoice(config,account,req.query) || await voiceStory(config.bucket,account,req.query) || await voiceRecipe({ ...config, family }, req.query.id))
     })
     app.post('/api/readings', express.json({ limit: '2kb' }), async (req, res) => {
       if (!matches(req.get('authorization'), 'Bearer ' + config.ingestToken)) return res.sendStatus(401)
@@ -40,9 +43,10 @@ export function createApp(config, jobs, verifyAccess = () => checkAccess(config)
     })
     app.use('/api/jobs', async (req, res, next) => {
       if (req.method !== 'GET' && req.get('origin') !== config.origin) return res.sendStatus(403)
-      const family = await auth.family(req)
+      const account = await auth.identity(req)
+      const family = account?.family
       if (!family) return res.status(401).json({ error: 'UNAUTHORIZED' })
-      const scoped = { ...config, family }
+      const scoped = { ...config, family, owner:ownerKey(config.bucket,account) }
       return jobRoutes(scoped, config.forFamily(family), verifyAccess)(req, res, next)
     })
     app.use(express.static(fileURLToPath(new URL('../../frontend/dist/', import.meta.url))))

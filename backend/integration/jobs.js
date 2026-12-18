@@ -235,4 +235,42 @@ test('protected upload, queue, recovery, cache, isolation and cleanup', async t 
   assert.equal(completedMuted.status, 'COMPLETED')
   assert.equal(completedMuted.recipe.steps[0].text, 'Knead soft dough')
   assert.deepEqual(mutedActions, ['start', 'captions'])
+
+  // Exercise the same HTTP and Mongo flow with only AWS and the worker replaced.
+  const records = new Map()
+  const originalFetch = globalThis.fetch
+  t.mock.method(globalThis,'fetch',async (url,opts) => {
+    if (!url.startsWith(config.workerUrl+'/internal/')) return originalFetch(url,opts)
+    if (opts.method==='PUT') records.set(url,JSON.parse(opts.body))
+    if (opts.method==='DELETE') records.delete(url)
+    return Response.json(records.get(url) || {})
+  })
+  const cloud = {...config,recipeTable:'test',pollMs:0}
+  const auto = jobService(cloud,storage,worker)
+  const kitchen = createApp(cloud,auto,async()=>{}).listen(0,'127.0.0.1')
+  await once(kitchen,'listening')
+  t.after(()=>kitchen.close())
+  const origin = 'http://127.0.0.1:'+kitchen.address().port+'/api'
+  const headers = {Authorization:'Bearer '+config.accessToken,'Content-Type':'application/json'}
+  const send = (path,data)=>fetch(origin+path,{headers,method:'POST',body:JSON.stringify(data)})
+  const clip = {...meta,sha256:'f'.repeat(64)}
+  assert.equal((await send('/jobs/uploads',{...clip,visibility:'public'})).status,403)
+  const result = await send('/jobs/uploads',{...clip,visibility:'family'})
+  assert.equal(result.status,201)
+  const {job} = await result.json()
+  assert.equal((await send('/jobs/'+job.id+'/confirm',{})).status,202)
+  for (let n=0;n<4;n++) await auto.processOne()
+  const ready = await auto.find(job.id)
+  assert.equal(ready.status,'COMPLETED')
+  const {postId} = publicJob(ready)
+  const feed = await (await fetch(origin+'/community',{headers})).json()
+  assert.equal(feed.posts.find(p=>p.id===postId).scope,'family')
+  const recipeUrl = origin+'/recipes/'+postId
+  assert.equal((await fetch(recipeUrl)).status,404)
+  const recipe = await (await fetch(recipeUrl,{headers})).json()
+  assert.equal(recipe.steps[0].startTimeSec,1)
+  assert.equal(recipe.visibility,'family')
+  await auto.remove(ready)
+  assert.equal(records.size,0)
+  assert.equal((await fetch(recipeUrl,{headers})).status,404)
 })

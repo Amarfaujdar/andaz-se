@@ -1,3 +1,4 @@
+import { cooking, normalize } from './recipes.js'
 import { Post } from '../models/Community.js'
 import { randomUUID } from 'node:crypto'
 import Job from '../models/ProcessingJob.js'
@@ -7,7 +8,7 @@ const minute = 60_000
 
 export function publicJob(job, includeTranscript = false) {
   return {
-    id: job.id, status: job.status, language: job.language,
+    id: job.id, ...(job.status==='COMPLETED' && job.publication?.id && {postId:job.publication.id}), status: job.status, language: job.language,
     createdAt: job.createdAt, duration: job.duration, error: job.error,
     hasVideo: job.hasVideo !== false,
     hasAudio: job.hasAudio !== false,
@@ -32,11 +33,13 @@ export function jobService(config, storage, worker) {
   const scope = { family: config.family, bucket: config.bucket }
   const find = id => Job.findOne({ ...scope, _id: id })
 
-  async function reserve({ size, sha256, language }, checkAccess) {
+  async function reserve({ size, sha256, language, publication }, checkAccess) {
     const match = { ...scope, sha256, language }
     // Reading an existing transcript should continue working during a cloud outage.
     const cached = await Job.findOne(match)
     if (cached && (cached.status !== 'UPLOADING' || cached.confirmedAt)) {
+      if (publication && (cached.publication?.visibility !== publication.visibility ||
+          cached.publication?.author !== publication.author)) throw new JobError('ALREADY_UPLOADED')
       if (cached.size !== size) throw new JobError('UPLOAD_MISMATCH')
       const emptySpeech = !cached.transcript?.words?.length && !cached.transcript?.text?.trim()
       if (cached.status === 'COMPLETED' && emptySpeech && !cached.recipe?.title) {
@@ -51,14 +54,21 @@ export function jobService(config, storage, worker) {
     let job
     try {
       job = await Job.findOneAndUpdate(match, {
-        $setOnInsert: { _id: randomUUID().replaceAll('-', ''), size },
+        $setOnInsert: { _id: randomUUID().replaceAll('-', ''), size,
+          ...(publication && {publication:{...publication,id:randomUUID()}}) },
       }, { upsert: true, returnDocument: 'after' })
     } catch (error) {
       if (error.code !== 11000) throw error
       job = await Job.findOne(match)
     }
+    if (job.publication?.visibility !== publication?.visibility || job.publication?.author !== publication?.author)
+      throw new JobError('UPLOAD_MISMATCH')
     if (job.size !== size) throw new JobError('UPLOAD_MISMATCH')
     if (job.status !== 'UPLOADING' || job.confirmedAt) return { job: publicJob(job) }
+    if (publication) {
+      await cooking(config,'uploads/'+job.id,'PUT',{recipeId:job.publication.id,
+        owner:publication.author,visibility:publication.visibility})
+    }
     const upload = await storage.sign(job)
     job.expiresAt = new Date(Date.now() + config.postSeconds * 1000)
     await job.save()
@@ -186,7 +196,7 @@ export function jobService(config, storage, worker) {
     if (job.leaseUntil > new Date()) throw new JobError('JOB_ACTIVE')
     job.events = undefined
     job.readings = undefined
-    if (['TRANSCRIBING', 'EXTRACTING', 'UPLOADED'].includes(job.status) ||
+    if (['TRANSCRIBING', 'EXTRACTING', 'PUBLISHING', 'UPLOADED'].includes(job.status) ||
         (job.status === 'UPLOADING' && job.confirmedAt)) throw new JobError('JOB_ACTIVE')
     // Never forget the keys if AWS denies cleanup. A subsequent DELETE can resume.
     job.status = 'DELETING'
@@ -194,6 +204,10 @@ export function jobService(config, storage, worker) {
     job.transcript = undefined
     job.recipe = undefined
     await job.save()
+    if (job.publication?.id) {
+      await cooking(config,'recipes/'+job.publication.id,'DELETE')
+      await cooking(config,'uploads/'+job.id,'DELETE')
+    }
     await Post.deleteMany({ ...scope, job: job.id })
     await storage.remove(job)
     if (job.submitted) {
@@ -209,14 +223,29 @@ export function jobService(config, storage, worker) {
     // A new lease invalidates saves by stale runners through optimistic concurrency.
     const now = new Date()
     const job = await Job.findOneAndUpdate({
-      ...scope, status: { $in: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING'] },
+      ...scope, status: { $in: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING', 'PUBLISHING'] },
       nextRunAt: { $lte: now }, $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
     }, { $set: { leaseUntil: new Date(Date.now() + 120000) }, $inc: { __v: 1 } },
     { sort: { nextRunAt: 1 }, returnDocument: 'after' })
     if (!job) return
 
     try {
-      if (job.status === 'UPLOADING') {
+      const publishing = job.status === 'PUBLISHING'
+      if (publishing) {
+        const {author, visibility, id} = job.publication
+        const draft = job.recipe?.steps?.length ? job.recipe : await worker('recipe', job)
+        if (!draft.steps.length) throw new JobError('INVALID_RECIPE')
+        const post = { ...scope, _id:id, author, scope:visibility, job:job.id, structured:true,
+          title:draft.title, ingredients:draft.ingredients.map(i=>i.text), steps:draft.steps.map(s=>s.text),
+          times:draft.steps.map(s=>s.time), cover:'6', media:false, memory:'', kind:'recipe' }
+        const recipe = normalize({...post,id,duration:job.duration,
+          source:job.transcript?.words?.length?'transcript':'vision'})
+        await cooking(config,'recipes/'+id,'PUT',recipe)
+        await Post.updateOne({_id:id,...scope},{$setOnInsert:post},{upsert:true})
+        job.recipe = draft
+        job.status = 'COMPLETED'
+        job.nextRunAt = undefined
+      } else if (job.status === 'UPLOADING') {
         const media = await storage.verify(job)
         job.duration = typeof media === 'number' ? media : media.duration
         job.hasVideo = media.hasVideo !== false
@@ -260,6 +289,10 @@ export function jobService(config, storage, worker) {
           }
         }
       }
+      if (!publishing && job.status === 'COMPLETED' && job.publication?.id) {
+        job.status = 'PUBLISHING'
+        job.nextRunAt = new Date()
+      }
       job.attempts = 0
     } catch (error) {
       const code = errorCode(error)
@@ -285,7 +318,7 @@ export function jobService(config, storage, worker) {
       try {
         if (config.production) {
           const due = await Job.findOne({ bucket: config.bucket, nextRunAt: { $lte: new Date() },
-            status: { $in: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING'] },
+            status: { $in: ['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING', 'PUBLISHING'] },
             $or: [{ leaseUntil: null }, { leaseUntil: { $lte: new Date() } }] }).sort({ nextRunAt: 1 }).select('family')
           if (due) await config.forFamily(due.family).processOne()
         } else await processOne()

@@ -23,7 +23,7 @@ export function Studio() {
       <div className="studio-layout">
         <div className="paper stack">
           <div className="row">
-            <Lock size={17} /> Private to your family
+            <Lock size={17} /> Original video stays private
           </div>
           {params.get('tool') === 'scale' && (
             <p>
@@ -61,7 +61,7 @@ export function Studio() {
           </p>
           <div className="row">
             <BookOpen />
-            Keep it in the family
+            Choose who can see it
           </div>
           <p>Sharing is optional. Model and transcription requests may incur AWS charges.</p>
         </div>
@@ -264,7 +264,7 @@ export function Create() {
             </label>
             <div className="tabs" aria-label="Recipe audience">
               <button type="button" aria-pressed={!publish} onClick={() => share(false)}>
-                Family only
+                Private
               </button>
               <button
                 type="button"
@@ -272,7 +272,7 @@ export function Create() {
                 disabled={parent?.scope === 'family'}
                 onClick={() => share(true)}
               >
-                Community
+                Public
               </button>
             </div>
             {publish && (

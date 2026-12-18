@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     transcribe_language: Literal["hi-IN", "en-IN"] = "hi-IN"
     use_task_role: bool = False
     aws_profile: str = "andaaz-team"
+    recipe_table: str = ""
     s3_bucket_name: str = ""
     worker_token: SecretStr | None = None
 

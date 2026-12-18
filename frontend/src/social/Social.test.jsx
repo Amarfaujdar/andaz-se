@@ -6,6 +6,7 @@ import { scale, Detail } from './Recipes'
 import { samples } from './data'
 import { Book } from './Discover'
 import { Create } from './Studio'
+import Landing from './Landing'
 import { MotionConfig } from 'motion/react'
 
 vi.mock('../hooks/useHealth', () => ({ default: () => ({ result: { mode: 'aws' } }) }))
@@ -22,6 +23,16 @@ function show(child) {
     </MemoryRouter>,
   )
 }
+it('lists recipes once and keeps one family management link', () => {
+  show(<Landing />)
+  expect(screen.getByText('Recipe deck')).toBeTruthy()
+  expect(screen.getByText('Kitchen stories')).toBeTruthy()
+  expect(screen.getAllByText(samples[0].title)).toHaveLength(1)
+  fireEvent.click(screen.getByText('Family Only'))
+  expect(screen.getByText('Our family recipes')).toBeTruthy()
+  expect(screen.getAllByText('Manage family')).toHaveLength(1)
+  expect(screen.queryByText('From the community')).toBeNull()
+})
 it('preserves qualitative instructions and scales numeric ingredient quantities', () => {
   expect(scale('½ tsp haldi', 8)).toBe('1 tsp haldi')
   expect(scale('1/4 cup milk', 2)).toBe('0.13 cup milk')

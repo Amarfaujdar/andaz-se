@@ -1,0 +1,1011 @@
+{
+  "fps": {
+    "stirring": 5,
+    "pot-loader": 8
+  },
+  "states": {
+    "welcome": {
+      "dadi": "greeting",
+      "size": "hero"
+    },
+    "alexa-listening": {
+      "dadi": "listening",
+      "ui": "alexa-dot"
+    },
+    "step-waiting": {
+      "dadi": "simmering-idle",
+      "ui": "pot-loader"
+    },
+    "recipe-complete": {
+      "dadi": "clapping",
+      "size": "hero"
+    }
+  },
+  "categories": {
+    "dadi": {
+      "variants": {
+        "heroSize": {
+          "width": 192,
+          "height": 192
+        }
+      },
+      "sprites": {
+        "chopping": {
+          "tags": [
+            "prep"
+          ],
+          "source": {
+            "width": 462,
+            "height": 535,
+            "hasAlpha": true,
+            "trimWidth": 442,
+            "trimHeight": 515
+          }
+        },
+        "chutki-pinch": {
+          "tags": [
+            "andaaz",
+            "gesture"
+          ],
+          "aliases": [
+            "ek chutki",
+            "pinch"
+          ],
+          "source": {
+            "width": 786,
+            "height": 673,
+            "hasAlpha": true,
+            "trimWidth": 786,
+            "trimHeight": 673
+          }
+        },
+        "clapping": {
+          "hero": true,
+          "tags": [
+            "complete"
+          ],
+          "source": {
+            "width": 378,
+            "height": 467,
+            "hasAlpha": true,
+            "trimWidth": 358,
+            "trimHeight": 447
+          }
+        },
+        "crushing": {
+          "tags": [
+            "prep"
+          ],
+          "source": {
+            "width": 489,
+            "height": 538,
+            "hasAlpha": true,
+            "trimWidth": 469,
+            "trimHeight": 518
+          }
+        },
+        "drizzle-pour": {
+          "tags": [
+            "andaaz",
+            "gesture"
+          ],
+          "aliases": [
+            "drizzle",
+            "tadka pour"
+          ],
+          "source": {
+            "width": 750,
+            "height": 1032,
+            "hasAlpha": true,
+            "trimWidth": 721,
+            "trimHeight": 1004
+          }
+        },
+        "flipping-roti": {
+          "tags": [
+            "cooking"
+          ],
+          "source": {
+            "width": 498,
+            "height": 537,
+            "hasAlpha": true,
+            "trimWidth": 478,
+            "trimHeight": 515
+          }
+        },
+        "greeting": {
+          "hero": true,
+          "tags": [
+            "welcome"
+          ],
+          "source": {
+            "width": 1074,
+            "height": 1339,
+            "hasAlpha": true,
+            "trimWidth": 1046,
+            "trimHeight": 1310
+          }
+        },
+        "katori-measure": {
+          "tags": [
+            "andaaz",
+            "gesture"
+          ],
+          "aliases": [
+            "ek katori",
+            "bowl"
+          ],
+          "source": {
+            "width": 894,
+            "height": 703,
+            "hasAlpha": true,
+            "trimWidth": 866,
+            "trimHeight": 675
+          }
+        },
+        "listening": {
+          "tags": [
+            "alexa",
+            "voice"
+          ],
+          "source": {
+            "width": 405,
+            "height": 466,
+            "hasAlpha": true,
+            "trimWidth": 385,
+            "trimHeight": 446
+          }
+        },
+        "masala-dabba": {
+          "tags": [
+            "spices"
+          ],
+          "source": {
+            "width": 482,
+            "height": 536,
+            "hasAlpha": true,
+            "trimWidth": 462,
+            "trimHeight": 516
+          }
+        },
+        "mutthi-handful": {
+          "tags": [
+            "andaaz",
+            "gesture"
+          ],
+          "aliases": [
+            "ek mutthi",
+            "handful"
+          ],
+          "source": {
+            "width": 877,
+            "height": 735,
+            "hasAlpha": true,
+            "trimWidth": 849,
+            "trimHeight": 707
+          }
+        },
+        "pointing-left": {
+          "tags": [
+            "nav"
+          ],
+          "source": {
+            "width": 491,
+            "height": 469,
+            "hasAlpha": true,
+            "trimWidth": 471,
+            "trimHeight": 449
+          }
+        },
+        "presenting": {
+          "tags": [
+            "explain"
+          ],
+          "source": {
+            "width": 478,
+            "height": 468,
+            "hasAlpha": true,
+            "trimWidth": 458,
+            "trimHeight": 448
+          }
+        },
+        "rolling-roti": {
+          "tags": [
+            "prep"
+          ],
+          "source": {
+            "width": 456,
+            "height": 535,
+            "hasAlpha": true,
+            "trimWidth": 436,
+            "trimHeight": 513
+          }
+        },
+        "serving": {
+          "tags": [
+            "done"
+          ],
+          "source": {
+            "width": 468,
+            "height": 469,
+            "hasAlpha": true,
+            "trimWidth": 448,
+            "trimHeight": 449
+          }
+        },
+        "simmering-idle": {
+          "hero": true,
+          "tags": [
+            "idle",
+            "waiting"
+          ],
+          "source": {
+            "width": 486,
+            "height": 532,
+            "hasAlpha": true,
+            "trimWidth": 466,
+            "trimHeight": 511
+          }
+        },
+        "stir-01": {
+          "tags": [
+            "cooking",
+            "simmer"
+          ],
+          "source": {
+            "width": 490,
+            "height": 539,
+            "hasAlpha": true,
+            "trimWidth": 470,
+            "trimHeight": 519
+          }
+        },
+        "stir-02": {
+          "tags": [
+            "cooking",
+            "simmer"
+          ],
+          "source": {
+            "width": 489,
+            "height": 539,
+            "hasAlpha": true,
+            "trimWidth": 469,
+            "trimHeight": 519
+          }
+        },
+        "stir-03": {
+          "tags": [
+            "cooking",
+            "simmer"
+          ],
+          "source": {
+            "width": 497,
+            "height": 541,
+            "hasAlpha": true,
+            "trimWidth": 477,
+            "trimHeight": 520
+          }
+        },
+        "tasting": {
+          "tags": [
+            "check"
+          ],
+          "source": {
+            "width": 489,
+            "height": 540,
+            "hasAlpha": true,
+            "trimWidth": 469,
+            "trimHeight": 521
+          }
+        },
+        "thoda-sa-ghee": {
+          "tags": [
+            "andaaz",
+            "ghee"
+          ],
+          "source": {
+            "width": 490,
+            "height": 539,
+            "hasAlpha": true,
+            "trimWidth": 470,
+            "trimHeight": 519
+          }
+        },
+        "thoda-sa-spoon": {
+          "needsVerify": true,
+          "tags": [
+            "andaaz",
+            "gesture"
+          ],
+          "aliases": [
+            "thoda sa",
+            "small spoon"
+          ],
+          "source": {
+            "width": 888,
+            "height": 729,
+            "hasAlpha": true,
+            "trimWidth": 888,
+            "trimHeight": 729
+          }
+        },
+        "thumbs-up": {
+          "tags": [
+            "done"
+          ],
+          "source": {
+            "width": 463,
+            "height": 469,
+            "hasAlpha": true,
+            "trimWidth": 442,
+            "trimHeight": 448
+          }
+        },
+        "tip-index": {
+          "tags": [
+            "tip"
+          ],
+          "source": {
+            "width": 449,
+            "height": 468,
+            "hasAlpha": true,
+            "trimWidth": 429,
+            "trimHeight": 448
+          }
+        },
+        "waving": {
+          "tags": [
+            "welcome"
+          ],
+          "source": {
+            "width": 468,
+            "height": 470,
+            "hasAlpha": true,
+            "trimWidth": 448,
+            "trimHeight": 450
+          }
+        }
+      },
+      "loops": {
+        "simmer-cycle": {
+          "frames": [
+            "simmering-idle",
+            "stir-01",
+            "stir-02",
+            "stir-03"
+          ],
+          "fps": 4,
+          "loop": true
+        }
+      }
+    },
+    "dishes": {
+      "sprites": {
+        "aloo-parantha": {
+          "carousel": true,
+          "source": {
+            "width": 1275,
+            "height": 892,
+            "hasAlpha": true,
+            "trimWidth": 1246,
+            "trimHeight": 871
+          }
+        },
+        "biryani": {
+          "carousel": true,
+          "source": {
+            "width": 897,
+            "height": 896,
+            "hasAlpha": true,
+            "trimWidth": 869,
+            "trimHeight": 871
+          }
+        },
+        "chai": {
+          "carousel": true,
+          "source": {
+            "width": 812,
+            "height": 1017,
+            "hasAlpha": true,
+            "trimWidth": 784,
+            "trimHeight": 996
+          }
+        },
+        "chole-bhature": {
+          "carousel": true,
+          "source": {
+            "width": 1014,
+            "height": 792,
+            "hasAlpha": true,
+            "trimWidth": 986,
+            "trimHeight": 769
+          }
+        },
+        "dal-tadka": {
+          "carousel": true,
+          "source": {
+            "width": 953,
+            "height": 815,
+            "hasAlpha": true,
+            "trimWidth": 925,
+            "trimHeight": 794
+          }
+        },
+        "gajar-ka-halwa": {
+          "carousel": true,
+          "source": {
+            "width": 872,
+            "height": 737,
+            "hasAlpha": true,
+            "trimWidth": 855,
+            "trimHeight": 721
+          }
+        },
+        "gulab-jamun": {
+          "carousel": true,
+          "source": {
+            "width": 826,
+            "height": 734,
+            "hasAlpha": true,
+            "trimWidth": 798,
+            "trimHeight": 706
+          }
+        },
+        "jalebi": {
+          "carousel": true,
+          "source": {
+            "width": 937,
+            "height": 621,
+            "hasAlpha": true,
+            "trimWidth": 909,
+            "trimHeight": 593
+          }
+        },
+        "samosa": {
+          "carousel": true,
+          "source": {
+            "width": 1111,
+            "height": 885,
+            "hasAlpha": true,
+            "trimWidth": 1083,
+            "trimHeight": 857
+          }
+        }
+      }
+    },
+    "kitchenware": {
+      "sprites": {
+        "belan-chakla": {
+          "source": {
+            "width": 370,
+            "height": 249,
+            "hasAlpha": true,
+            "trimWidth": 358,
+            "trimHeight": 237
+          }
+        },
+        "chai-kettle": {
+          "source": {
+            "width": 275,
+            "height": 301,
+            "hasAlpha": true,
+            "trimWidth": 263,
+            "trimHeight": 289
+          }
+        },
+        "channi": {
+          "source": {
+            "width": 337,
+            "height": 254,
+            "hasAlpha": true,
+            "trimWidth": 325,
+            "trimHeight": 242
+          }
+        },
+        "chimta": {
+          "source": {
+            "width": 331,
+            "height": 282,
+            "hasAlpha": true,
+            "trimWidth": 319,
+            "trimHeight": 270
+          }
+        },
+        "chulha": {
+          "source": {
+            "width": 340,
+            "height": 296,
+            "hasAlpha": true,
+            "trimWidth": 328,
+            "trimHeight": 284
+          }
+        },
+        "degchi": {
+          "source": {
+            "width": 309,
+            "height": 267,
+            "hasAlpha": true,
+            "trimWidth": 297,
+            "trimHeight": 255
+          }
+        },
+        "gas-stove": {
+          "source": {
+            "width": 361,
+            "height": 280,
+            "hasAlpha": true,
+            "trimWidth": 349,
+            "trimHeight": 268
+          }
+        },
+        "hamam-dasta": {
+          "source": {
+            "width": 231,
+            "height": 300,
+            "hasAlpha": true,
+            "trimWidth": 219,
+            "trimHeight": 288
+          }
+        },
+        "handi": {
+          "source": {
+            "width": 295,
+            "height": 280,
+            "hasAlpha": true,
+            "trimWidth": 283,
+            "trimHeight": 268
+          }
+        },
+        "jharani": {
+          "source": {
+            "width": 323,
+            "height": 291,
+            "hasAlpha": true,
+            "trimWidth": 311,
+            "trimHeight": 279
+          }
+        },
+        "kadhai": {
+          "source": {
+            "width": 395,
+            "height": 228,
+            "hasAlpha": true,
+            "trimWidth": 383,
+            "trimHeight": 216
+          }
+        },
+        "karchi": {
+          "source": {
+            "width": 314,
+            "height": 291,
+            "hasAlpha": true,
+            "trimWidth": 302,
+            "trimHeight": 279
+          }
+        },
+        "masala-dabba": {
+          "source": {
+            "width": 331,
+            "height": 273,
+            "hasAlpha": true,
+            "trimWidth": 319,
+            "trimHeight": 261
+          }
+        },
+        "okhli-musal": {
+          "source": {
+            "width": 246,
+            "height": 292,
+            "hasAlpha": true,
+            "trimWidth": 234,
+            "trimHeight": 280
+          }
+        },
+        "patila": {
+          "source": {
+            "width": 320,
+            "height": 266,
+            "hasAlpha": true,
+            "trimWidth": 308,
+            "trimHeight": 254
+          }
+        },
+        "sil-batta": {
+          "source": {
+            "width": 369,
+            "height": 261,
+            "hasAlpha": true,
+            "trimWidth": 357,
+            "trimHeight": 249
+          }
+        },
+        "tawa": {
+          "source": {
+            "width": 376,
+            "height": 277,
+            "hasAlpha": true,
+            "trimWidth": 364,
+            "trimHeight": 265
+          }
+        },
+        "thali": {
+          "source": {
+            "width": 376,
+            "height": 254,
+            "hasAlpha": true,
+            "trimWidth": 364,
+            "trimHeight": 242
+          }
+        },
+        "kullhad": {
+          "source": {
+            "width": 299,
+            "height": 250,
+            "hasAlpha": true,
+            "trimWidth": 287,
+            "trimHeight": 238
+          },
+          "aliases": [
+            "kulhad"
+          ]
+        }
+      }
+    },
+    "spices": {
+      "sprites": {
+        "adrak": {
+          "source": {
+            "width": 251,
+            "height": 216,
+            "hasAlpha": true,
+            "trimWidth": 239,
+            "trimHeight": 204
+          }
+        },
+        "black-pepper": {
+          "source": {
+            "width": 216,
+            "height": 154,
+            "hasAlpha": true,
+            "trimWidth": 210,
+            "trimHeight": 145
+          }
+        },
+        "carrot": {
+          "source": {
+            "width": 261,
+            "height": 258,
+            "hasAlpha": true,
+            "trimWidth": 248,
+            "trimHeight": 245
+          }
+        },
+        "chakra-phool": {
+          "source": {
+            "width": 259,
+            "height": 256,
+            "hasAlpha": true,
+            "trimWidth": 247,
+            "trimHeight": 244
+          }
+        },
+        "cinnamon": {
+          "source": {
+            "width": 274,
+            "height": 200,
+            "hasAlpha": true,
+            "trimWidth": 261,
+            "trimHeight": 189
+          }
+        },
+        "dhaniya": {
+          "source": {
+            "width": 261,
+            "height": 252,
+            "hasAlpha": true,
+            "trimWidth": 249,
+            "trimHeight": 240
+          }
+        },
+        "elaichi": {
+          "source": {
+            "width": 258,
+            "height": 198,
+            "hasAlpha": true,
+            "trimWidth": 245,
+            "trimHeight": 185
+          }
+        },
+        "ghee": {
+          "source": {
+            "width": 207,
+            "height": 258,
+            "hasAlpha": true,
+            "trimWidth": 194,
+            "trimHeight": 246
+          }
+        },
+        "haldi": {
+          "source": {
+            "width": 252,
+            "height": 214,
+            "hasAlpha": true,
+            "trimWidth": 239,
+            "trimHeight": 202
+          }
+        },
+        "jeera": {
+          "source": {
+            "width": 280,
+            "height": 158,
+            "hasAlpha": true,
+            "trimWidth": 268,
+            "trimHeight": 148
+          }
+        },
+        "kari-patta": {
+          "source": {
+            "width": 233,
+            "height": 237,
+            "hasAlpha": true,
+            "trimWidth": 219,
+            "trimHeight": 224
+          }
+        },
+        "kesar": {
+          "source": {
+            "width": 240,
+            "height": 199,
+            "hasAlpha": true,
+            "trimWidth": 228,
+            "trimHeight": 186
+          }
+        },
+        "lahsun": {
+          "source": {
+            "width": 252,
+            "height": 236,
+            "hasAlpha": true,
+            "trimWidth": 240,
+            "trimHeight": 224
+          }
+        },
+        "laung": {
+          "source": {
+            "width": 248,
+            "height": 185,
+            "hasAlpha": true,
+            "trimWidth": 236,
+            "trimHeight": 173
+          }
+        },
+        "methi": {
+          "source": {
+            "width": 244,
+            "height": 162,
+            "hasAlpha": true,
+            "trimWidth": 235,
+            "trimHeight": 153
+          }
+        },
+        "nimbu": {
+          "source": {
+            "width": 257,
+            "height": 212,
+            "hasAlpha": true,
+            "trimWidth": 244,
+            "trimHeight": 200
+          }
+        },
+        "rai": {
+          "source": {
+            "width": 231,
+            "height": 148,
+            "hasAlpha": true,
+            "trimWidth": 225,
+            "trimHeight": 139
+          }
+        },
+        "red-chilli": {
+          "source": {
+            "width": 236,
+            "height": 229,
+            "hasAlpha": true,
+            "trimWidth": 224,
+            "trimHeight": 216
+          }
+        },
+        "saunf": {
+          "source": {
+            "width": 261,
+            "height": 143,
+            "hasAlpha": true,
+            "trimWidth": 249,
+            "trimHeight": 134
+          }
+        },
+        "sprite-0014": {
+          "needsRename": true,
+          "source": {
+            "width": 195,
+            "height": 232,
+            "hasAlpha": true,
+            "trimWidth": 183,
+            "trimHeight": 220
+          }
+        }
+      }
+    },
+    "ui": {
+      "sprites": {
+        "alexa-dot": {
+          "source": {
+            "width": 287,
+            "height": 209,
+            "hasAlpha": true,
+            "trimWidth": 275,
+            "trimHeight": 197
+          }
+        },
+        "bell": {
+          "source": {
+            "width": 214,
+            "height": 235,
+            "hasAlpha": true,
+            "trimWidth": 202,
+            "trimHeight": 223
+          }
+        },
+        "bookmark": {
+          "source": {
+            "width": 195,
+            "height": 220,
+            "hasAlpha": true,
+            "trimWidth": 183,
+            "trimHeight": 209
+          }
+        },
+        "check": {
+          "source": {
+            "width": 222,
+            "height": 212,
+            "hasAlpha": true,
+            "trimWidth": 210,
+            "trimHeight": 200
+          }
+        },
+        "flame-high": {
+          "source": {
+            "width": 208,
+            "height": 262,
+            "hasAlpha": true,
+            "trimWidth": 196,
+            "trimHeight": 250
+          }
+        },
+        "flame-low": {
+          "source": {
+            "width": 156,
+            "height": 201,
+            "hasAlpha": true,
+            "trimWidth": 144,
+            "trimHeight": 189
+          }
+        },
+        "heart": {
+          "source": {
+            "width": 218,
+            "height": 202,
+            "hasAlpha": true,
+            "trimWidth": 206,
+            "trimHeight": 190
+          }
+        },
+        "hourglass": {
+          "source": {
+            "width": 165,
+            "height": 238,
+            "hasAlpha": true,
+            "trimWidth": 153,
+            "trimHeight": 226
+          }
+        },
+        "loader-pot-01": {
+          "source": {
+            "width": 283,
+            "height": 213,
+            "hasAlpha": true,
+            "trimWidth": 271,
+            "trimHeight": 201
+          }
+        },
+        "loader-pot-02": {
+          "source": {
+            "width": 283,
+            "height": 214,
+            "hasAlpha": true,
+            "trimWidth": 271,
+            "trimHeight": 205
+          }
+        },
+        "loader-pot-03": {
+          "source": {
+            "width": 285,
+            "height": 243,
+            "hasAlpha": true,
+            "trimWidth": 273,
+            "trimHeight": 233
+          }
+        },
+        "loader-pot-04": {
+          "source": {
+            "width": 284,
+            "height": 254,
+            "hasAlpha": true,
+            "trimWidth": 275,
+            "trimHeight": 245
+          }
+        },
+        "next-step": {
+          "source": {
+            "width": 220,
+            "height": 220,
+            "hasAlpha": true,
+            "trimWidth": 208,
+            "trimHeight": 208
+          }
+        },
+        "pause": {
+          "source": {
+            "width": 219,
+            "height": 219,
+            "hasAlpha": true,
+            "trimWidth": 207,
+            "trimHeight": 207
+          }
+        },
+        "play": {
+          "source": {
+            "width": 220,
+            "height": 219,
+            "hasAlpha": true,
+            "trimWidth": 207,
+            "trimHeight": 207
+          }
+        },
+        "sparkles": {
+          "source": {
+            "width": 168,
+            "height": 181,
+            "hasAlpha": true,
+            "trimWidth": 162,
+            "trimHeight": 175
+          }
+        },
+        "volume": {
+          "source": {
+            "width": 177,
+            "height": 198,
+            "hasAlpha": true,
+            "trimWidth": 165,
+            "trimHeight": 186
+          }
+        },
+        "start": {
+          "needsRename": true,
+          "source": {
+            "width": 233,
+            "height": 226,
+            "hasAlpha": true,
+            "trimWidth": 221,
+            "trimHeight": 215
+          },
+          "aliases": [
+            "star"
+          ]
+        }
+      },
+      "loops": {}
+    }
+  }
+}

@@ -21,6 +21,7 @@ export const Post = model('KitchenPost', {
   ingredients: [String],
   steps: [String],
   times: [Number],
+  structured: Boolean,
   cover: String,
   scope: String,
   media: Boolean,

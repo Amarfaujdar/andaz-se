@@ -1,5 +1,5 @@
 import Sprite from './Sprite'
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Heart,
@@ -223,10 +223,12 @@ export function Head({ tag, title, children, sprite }) {
   )
 }
 export function Tabs({ items, value, change }) {
+  const slider = useId()
   return (
     <div className="tabs">
       {items.map((i) => (
         <button aria-pressed={i === value} key={i} onClick={() => change(i)}>
+          {value===i && <motion.span className="tab-slide" layoutId={slider} transition={{type:'spring',stiffness:420,damping:34}}/>}
           {i}
         </button>
       ))}

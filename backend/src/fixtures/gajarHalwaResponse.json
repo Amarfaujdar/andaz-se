@@ -1,0 +1,111 @@
+{
+  "recipeId": "gajar-halwa-001",
+  "title": "Gajar Ka Halwa",
+  "visibility": "family",
+  "totalDurationSec": 2700,
+  "dishKey": "gajar-ka-halwa",
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "Grate the carrots",
+      "startTimeSec": 0,
+      "endTimeSec": 95,
+      "action": "grate",
+      "heat": "off",
+      "ingredients": [
+        {
+          "name": "carrot",
+          "cue": "2 katori"
+        }
+      ],
+      "kitchenware": [],
+      "dadiTip": "Wash, peel and grate the carrots.",
+      "source": "manual"
+    },
+    {
+      "stepNumber": 2,
+      "title": "Warm Ghee & Sauté",
+      "startTimeSec": 95,
+      "endTimeSec": 240,
+      "action": "saute",
+      "heat": "low",
+      "ingredients": [
+        {
+          "name": "ghee",
+          "cue": "thoda sa"
+        },
+        {
+          "name": "carrot",
+          "cue": "2 katori"
+        }
+      ],
+      "kitchenware": [
+        "kadhai",
+        "karchi"
+      ],
+      "dadiTip": "Thoda sa ghee — let it glisten gently before adding the grated carrots.",
+      "source": "vision"
+    },
+    {
+      "stepNumber": 3,
+      "title": "Simmer in milk",
+      "startTimeSec": 240,
+      "endTimeSec": 2200,
+      "action": "simmer",
+      "heat": "low",
+      "ingredients": [
+        {
+          "name": "milk",
+          "cue": "3 cups"
+        }
+      ],
+      "kitchenware": [
+        "kadhai"
+      ],
+      "dadiTip": "Stir often until most of the milk evaporates.",
+      "source": "manual"
+    },
+    {
+      "stepNumber": 4,
+      "title": "Sweeten and stir",
+      "startTimeSec": 2200,
+      "endTimeSec": 2640,
+      "action": "stir",
+      "heat": "low",
+      "ingredients": [
+        {
+          "name": "sugar",
+          "cue": "⅓ cup"
+        },
+        {
+          "name": "elaichi",
+          "cue": "ek chutki"
+        }
+      ],
+      "kitchenware": [
+        "karchi"
+      ],
+      "dadiTip": "Stir in sugar and cardamom until the halwa glistens.",
+      "source": "manual"
+    },
+    {
+      "stepNumber": 5,
+      "title": "Serve warm",
+      "startTimeSec": 2640,
+      "endTimeSec": 2700,
+      "action": "serve",
+      "heat": "off",
+      "ingredients": [
+        {
+          "name": "pistachios",
+          "cue": "ek mutthi"
+        }
+      ],
+      "kitchenware": [
+        "thali"
+      ],
+      "dadiTip": "Finish with chopped pistachios.",
+      "source": "manual"
+    }
+  ]
+}

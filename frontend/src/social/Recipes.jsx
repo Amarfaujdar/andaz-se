@@ -46,8 +46,8 @@ export function Detail({ post }) {
     <div className="page detail">
       <div className="split">
         <div className="visual sticky-media">
-          <Link to="/book" className="text-button">
-            ← Recipes
+          <Link to="/" className="text-button">
+            ← Home
           </Link>
           {post.media ? (
             <Original post={post} time={time} />

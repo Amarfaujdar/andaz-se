@@ -1,0 +1,63 @@
+body, .welcome, .step-view, .dadi-welcome {
+  --font-serif: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Inter, sans-serif;
+  font-family: var(--font-serif);
+}
+.sprite { image-rendering: crisp-edges; image-rendering: pixelated }
+.mast { position: sticky; top: 0; background: transparent }
+.mast::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: color-mix(in srgb,var(--color-paper) 86%,transparent);
+  backdrop-filter: blur(18px);
+}
+.mast .mainnav { width: min(92%,400px); height: 64px }
+.mast .mainnav a { flex-direction: row; gap: 8px; font-size: 14px; white-space: nowrap }
+.mast .mainnav a.active { color: white; background: transparent }
+.mast .mainnav a, .tabs button { position: relative; isolation: isolate }
+.tab-slide {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--surface); pointer-events: none;
+}
+.mast .tab-slide, .saved-chip[aria-pressed=true] { background: #b54d2b; color: white }
+.tabs button:has(.tab-slide) { background: transparent; box-shadow: none }
+.rasoi-banner {
+  aspect-ratio: 2; width: 100%; max-height: 360px; border-radius: 26px;
+  background: url('/images/rasoi-header.png') center 39% / cover;
+  display: grid; place-items: center;
+}
+.rasoi-banner span { margin-left: 16%; color: #612f1b; font-size: clamp(14px,3vw,32px); font-weight: 700 }
+.choice, .step-tags, .step-bar, .cue {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.step-tags { justify-content: center; margin: 20px auto }
+.step-bar { justify-content: space-between; margin: 20px 0 }
+.cue {
+  display: inline-flex; border-radius: 24px; padding: 8px 14px;
+  font-size: 14px; background: var(--tint); gap: 6px; overflow-wrap: anywhere;
+}
+.cue .sprite, .step-tags .primary .sprite { width: 24px; height: 24px }
+.dadi-welcome, .step-view.page {
+  text-align: center; color: var(--color-ink); margin: auto;
+  width: min(92%,620px); padding: 24px 0; overflow-wrap: anywhere;
+}
+.dadi-welcome { border: none; padding: 28px 20px; background: var(--color-paper); border-radius: 32px }
+.dadi-welcome::backdrop { background: #38271d55; backdrop-filter: blur(8px) }
+.dadi-welcome .welcome-dadi, .step-paper .step-dadi {
+  display: block; width: min(38vw,170px); height: min(38vw,170px); margin: 0 auto 14px;
+}
+.step-view h1, .dadi-welcome h1 { font: 700 clamp(24px,5vw,36px)/1.15 var(--font-serif) }
+.step-paper {
+  padding: 22px; background: var(--surface); border-radius: 30px;
+  touch-action: pan-y; cursor: grab; user-select: none;
+}
+.step-paper h2 { font: 650 clamp(21px,4vw,28px)/1.25 var(--font-serif); margin-bottom: 12px }
+.step-paper .step-tags { margin-bottom: 0 }
+.step-paper p { line-height: 1.6 }
+.step-view button:disabled { opacity: .45 }
+@media(max-width:600px) {
+  .welcome .choice .tabs { width: auto; flex: 1 }
+  .welcome .choice button { flex: none; font-size: clamp(11px,3.2vw,14px); padding: 9px 7px; white-space: nowrap }
+  .choice { gap: 5px }
+  .choice .saved-chip .sprite { width: 16px; height: 16px }
+  .welcome .choice .tabs button { flex: 1 }
+  .mast .mainnav a { font-size: 13px }
+}

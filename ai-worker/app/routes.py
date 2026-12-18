@@ -1,3 +1,4 @@
+from app.services.cooking import cooking_routes
 from secrets import compare_digest
 from typing import Literal
 
@@ -53,6 +54,8 @@ def job_routes(settings, service, captions: CaptionQueue | None = None):
         expected = "Bearer " + settings.worker_token.get_secret_value()
         if not compare_digest(authorization.encode(), expected.encode()):
             raise HTTPException(401, "WORKER_AUTH")
+
+    cooking_routes(router, settings, authenticate)
 
     @router.get("/access")
     def access(authorization: str = Header(default="")):

@@ -17,12 +17,16 @@ const states = {
   UPLOADED: 'Video verified',
   TRANSCRIBING: 'Transcribing speech',
   EXTRACTING: 'Reading on-screen recipe text',
+  PUBLISHING: 'Preparing recipe steps',
   COMPLETED: 'Ready',
   FAILED: 'Processing stopped',
   DELETING: 'Deletion incomplete',
 }
 
 export default function Transcription({ config, clip, player, setBusy, inline, access, initialId, loadOriginal }) {
+  const [visibility, setVisibility] = useState('family')
+  const [consent, agree] = useState(false)
+  const automatic = inline && config.recipeSync
   const [token, setToken] = useState(access || (config.accounts && inline ? 'session' : ''))
   useEffect(() => {
     if (inline || !config.accounts) return
@@ -68,6 +72,13 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
   const current = useRef(null)
   const feedback = useRef(null)
   const file = clip?.file
+  useEffect(() => {
+    setVisibility('family')
+    agree(false)
+  }, [file])
+  useEffect(() => {
+    if (job?.postId) window.dispatchEvent(new Event('recipe-ready'))
+  }, [job?.postId])
   const allowed = file?.type === 'video/mp4' && file.size <= config.maxBytes
 
   useEffect(() => () => current.current?.abort(), [])
@@ -80,7 +91,7 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
   }, [clip?.file])
 
   useEffect(() => {
-    if (!job || !['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING'].includes(job.status)) return
+    if (!job || !['UPLOADING', 'UPLOADED', 'TRANSCRIBING', 'EXTRACTING','PUBLISHING'].includes(job.status)) return
     const controller = new AbortController()
     const timer = setTimeout(async () => {
       try {
@@ -119,7 +130,7 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
     run(async signal => {
       setJob(null)
       setHistory(null)
-      const next = await submitVideo(token, file, language, setProgress, signal)
+      const next = await submitVideo(token, file, language, setProgress, signal, automatic ? {visibility,consent} : undefined)
       setJob(next)
       setLinkedId(next.id)
     })
@@ -188,9 +199,18 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
           Transcribing speech can incur AWS charges. Only use clips you have permission to share. Limit {config.maxBytes / 1048576} MB and {config.maxSeconds} seconds.
         </p>
         {file && !allowed && <p className="text-clay">This file is for preview only. Select an MP4 within the limit.</p>}
+        {automatic && <>
+          <div className="tabs" aria-label="Recipe visibility">
+            {['family','public'].map(v => <button key={v} type="button" aria-pressed={visibility===v}
+              onClick={() => {setVisibility(v); agree(false)}}>{v==='family'?'Private':'Public'}</button>)}
+          </div>
+          <p>Bedrock will extract steps and add the recipe to Home automatically. Processing may incur AWS charges.</p>
+          {visibility==='public' && <label><input type="checkbox" checked={consent}
+            onChange={e=>agree(e.target.checked)} /> I have permission to publish the extracted recipe text to the community.</label>}
+        </>}
         <div className="flex gap-3 flex-wrap">
-          <button className="primary" disabled={!token || !allowed} onClick={upload}>
-            Upload &amp; transcribe <ArrowRight size={17} />
+          <button className="primary" disabled={!token || !allowed || (automatic && visibility==='public' && !consent)} onClick={upload}>
+            {automatic ? 'Upload & create recipe' : 'Upload & transcribe'} <ArrowRight size={17} />
           </button>
           <button className="text-button" disabled={!token} onClick={loadJobs}>Recent jobs</button>
         </div>
@@ -202,11 +222,13 @@ export default function Transcription({ config, clip, player, setBusy, inline, a
         )) : <p>No transcription jobs yet.</p>)}
         {job && <div className="example">
           <h3 aria-live="polite">{states[job.status]} · {job.language}</h3>
+          {job.postId && <Link className="primary" to={'/recipe/'+job.postId}>Open recipe</Link>}
+          {job.status==='PUBLISHING' && <div className="cue" role="status"><Sprite name="ui/pot-loader" />{states.PUBLISHING}</div>}
           {inline && ['UPLOADING','UPLOADED','TRANSCRIBING','EXTRACTING'].includes(job.status) && <div className="process" role="status"><Sprite name="ui/pot-loader" />
             {['UPLOADING','UPLOADED',job.status === 'EXTRACTING' ? 'EXTRACTING' : 'TRANSCRIBING'].map(s =>
               <span key={s} className={s===job.status?'current':''}>{states[s]}</span>)}
           </div>}
-          {inline && job.status === 'COMPLETED' && storedRecipe?.title &&
+          {inline && !job.postId && job.status === 'COMPLETED' && storedRecipe?.title &&
             <Link className="primary mt-4" to={'/create?job=' + job.id}>Review sharing options</Link>}
           {hindi&&<div className="stack">
             <div className="tabs">

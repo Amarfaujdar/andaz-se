@@ -5,16 +5,20 @@ import { WorldPage, Recordings } from './WorldPage'
 import { Explore, Book, Family } from './Discover'
 import { Settings, Profile, Inbox } from './Account'
 import { Studio, Create } from './Studio'
+import RecipeSteps from './RecipeSteps'
 import { Detail, Cook, Reels } from './Recipes'
 import { Empty } from './ui'
 import './pages.css'
 
 const Visual = lazy(() => import('./Visual'))
 export default function Pages() {
-  const [, path, id] = useLocation().pathname.split('/')
+  const {pathname,hash} = useLocation()
+  const [, path, id] = pathname.split('/')
   const { posts, people, signed } = useKitchen()
   const p = posts.find((p) => p.id === id)
-  if (path === 'recipe' && p) return <Detail post={p} />
+  if (path === 'recipe' && p && (!p.steps.length || hash === '#comments')) return <Detail post={p} />
+  if (path === 'recipe' && id) return <RecipeSteps key={id} id={id} post={p} />
+  if (path === 'details' && p) return <Detail post={p} />
   if (path === 'visual' && p?.steps?.length) return <Visual key={id} post={p} />
   if (path === 'cook' && p) return <Cook post={p} />
   if (path === 'story' && p) return <Reels story id={id} />

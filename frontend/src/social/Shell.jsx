@@ -5,7 +5,6 @@ import {
   House,
   Compass,
   Clapperboard,
-  BookOpen,
   Users,
   Search,
   Bell,
@@ -31,7 +30,6 @@ const Pages = lazy(() => import('./Pages'))
 const nav = [
   ['/', 'Home', House],
   ['/studio', 'Family Upload', Plus],
-  ['/book', 'Recipes', BookOpen],
 ]
 function Logo() {
   return (
@@ -64,6 +62,7 @@ function Bar() {
         <div className="mainnav" role="navigation" aria-label="Main">
           {nav.map(([path, label, Icon]) => (
             <NavLink end key={path} to={path}>
+              {location.pathname===path && <motion.span className="tab-slide" layoutId="dock" transition={{type:'spring',stiffness:420,damping:34}}/>}
               <Icon />
               {label}
             </NavLink>
@@ -164,6 +163,7 @@ function Screen() {
         </Suspense>
       </motion.main>
       {!loc.pathname.startsWith('/visual/') &&
+        !loc.pathname.startsWith('/recipe/') &&
         loc.pathname !== '/reels' &&
         !loc.pathname.startsWith('/story/') && (
           <div className="endline wide">

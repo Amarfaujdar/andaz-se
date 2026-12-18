@@ -4,6 +4,7 @@ COPY package*.json ./
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/
 RUN npm ci
+COPY backend/src/fixtures/ backend/src/fixtures/
 COPY frontend/ frontend/
 RUN npm run build && npm prune --omit=dev --workspace backend --include-workspace-root=false
 

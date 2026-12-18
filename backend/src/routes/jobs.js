@@ -1,3 +1,4 @@
+import { ownerKey } from '../services/recipes.js'
 import { matches } from '../services/accounts.js'
 import { recordReading, voiceRecipe } from '../services/kitchen.js'
 import alexa from '../../../alexa/index.cjs'
@@ -23,7 +24,14 @@ export function jobRoutes(config, jobs, checkAccess) {
       return res.status(400).json({ error: 'INVALID_UPLOAD' })
     }
     // Fail before issuing an S3 form if the project cannot access Transcribe.
-    const result = await jobs.reserve(req.body, checkAccess)
+    const {visibility, consent, size, type, language, sha256} = req.body
+    const upload = {size, type, language, sha256}
+    if (visibility !== undefined) {
+      if (!config.recipeTable || !['family','public'].includes(visibility)) return res.sendStatus(400)
+      if (visibility==='public' && consent!==true) return res.sendStatus(403)
+      upload.publication = {visibility,author:config.owner || ownerKey(config.bucket,{family:config.family,sub:'dev'})}
+    }
+    const result = await jobs.reserve(upload, checkAccess)
     res.status(result.upload ? 201 : 200).json(result)
   })
   router.get('/voice', async (req, res) => {

@@ -59,7 +59,7 @@ export function readConfig(env = process.env) {
     throw new Error('Set S3_BUCKET_NAME to the private project bucket')
   }
   return {
-    ...config, family, bucket: env.S3_BUCKET_NAME,
+    ...config, recipeTable: env.RECIPE_TABLE, family, bucket: env.S3_BUCKET_NAME,
     profile: production ? undefined : env.AWS_PROFILE || 'andaaz-team',
     accessToken: env.DEV_ACCESS_TOKEN, workerToken: env.WORKER_TOKEN,
     mongoUri: config.mongoUri || 'mongodb://127.0.0.1:27017/andaaz_se',

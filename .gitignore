@@ -4,7 +4,12 @@ coverage/
 .vite/
 .tools/
 .venv/
+venv/
+env/
 __pycache__/
+.mypy_cache/
+.tox/
+.cache/
 .pytest_cache/
 .ruff_cache/
 *.py[cod]
@@ -17,6 +22,12 @@ __pycache__/
 .env.*
 !.env.example
 .aws/
+.npmrc
+.netrc
+*.p12
+*.credentials.json
+credentials.json
+service-account*.json
 *.pem
 *.key
 *.pfx
@@ -45,9 +56,3 @@ iot/esp32/include/settings.h
 .pio/
 *.generated.json
 /ai-worker/models/
-.env
-.env.*
-!.env.example
-node_modules/
-.venv/
-__pycache__/
